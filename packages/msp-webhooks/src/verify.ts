@@ -146,8 +146,9 @@ export class WebhookVerifier {
     if (!event || typeof event !== 'object' || typeof (event as { type?: unknown }).type !== 'string') {
       throw new WebhookVerificationError('invalid_payload', 'Body is not a webhook event envelope');
     }
-    // The envelope carries the same id as the header; a mismatch means the
-    // body and the signature headers describe different events.
+    // The envelope no longer carries an id of its own, but older payloads and
+    // replays may still have one. When it is there it must agree with the
+    // header, or body and signature describe different events.
     const envelopeId = (event as { eventId?: unknown }).eventId;
     if (typeof envelopeId === 'string' && envelopeId !== id) {
       throw new WebhookVerificationError(

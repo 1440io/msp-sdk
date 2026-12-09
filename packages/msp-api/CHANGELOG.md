@@ -1,5 +1,73 @@
 # @1440io/msp-api
 
+## 0.8.0
+
+### Major Changes
+
+- Track the 1440 Cloud API revision that reshapes auth, pagination and history.
+
+  Every one of these is a breaking change, and together they mean 0.7.0 cannot
+  make a single successful request against the current API. There is no gradual
+  path: upgrade in one step.
+
+  **Authentication.** The API key is the bearer token. `POST
+/auth/integration/token` is gone, and with it `client.auth` — there is nothing
+  to exchange, cache or refresh. `new MspClient({ apiKey })` now sends the key
+  directly.
+
+  **Organization scope.** Every request carries `x-organization-id`; the API
+  answers `400` without it. Pass `organizationId` to the constructor (or set
+  `MSP_ORGANIZATION_ID` for `fromEnv`) — the client applies it to each request,
+  and a per-call header still overrides it.
+
+  **`client.access`** replaces the grant that used to ride along with the token:
+  `access.get()` returns `{ tier, permissionKeys }`, and `access.has([...])`
+  answers a yes/no question about permissions. Catching a `403` is still cheaper
+  and more accurate than asking first.
+
+  **Pagination.** `count` is now `limit` (1–100, default 25) and `before` is now
+  `cursor`. Every list response is `{ items, nextCursor }` — the envelopes that
+  named their own payload (`conversations`, `templates`, `assets`, `channels`,
+  `messagingInvitations`) are gone. Code using the paginators is unaffected.
+
+  **Conversation history moved.** `GET /conversations/{id}` no longer carries
+  `messages`. Read them from `client.conversations.messages(id, { limit })`,
+  which pages newest-first — reverse it to render a transcript.
+  `ConversationMessage` is now a union discriminated on `direction`, with
+  `isInboundMessage()` / `isOutboundMessage()` to narrow it.
+
+  **Invitations.** Creating and reading are on different paths now: create at
+  `POST /messaging/invitation`, read at `GET /messaging-invitations[/{id}]`. The
+  resource hides the split. `MessagingInvitation.reasonCode` is gone, and the
+  status vocabulary narrowed to `submitted | accepted | declined`.
+
+  **Webhooks.** `WebhookInboundMessage` is one shape with `redacted: boolean` and
+  a nullable `content`, rather than a union of visible and redacted variants; use
+  `isVisible()` / `isRedacted()` to narrow. The envelope no longer carries
+  `eventId` — the `Webhook-Id` header is the delivery id, and the only thing to
+  dedupe on. The verifier still cross-checks an envelope id when one is present.
+
+  **Media and sends.** `media.upload` names the file in the `filename` query
+  parameter, not an `x-original-filename` header, and the `targetChannel` option
+  is gone — the route 400s without the query parameter, so every 0.7.0 upload
+  failed. On `sendText`, `attachmentIds` is now `mediaAssetIds`, matching what
+  upload returns, and `body` became optional: a send needs text, attachments, or
+  both, and the client rejects a send with neither rather than making the round
+  trip.
+
+  **Removed.** `client.admin.channels`. Both `/admin/organization/channels` and
+  the TikTok status route left the spec, a deliberate withdrawal rather than an
+  omission — they still answer `403` rather than `404`, so they are routed but
+  unsupported, and nothing should depend on them. `client.channels.list()` is the
+  supported way to read the channel list. Admin deletes answer `204` and return
+  `void` rather than a result body. Error envelopes carry `message`, not `error`.
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @1440io/msp-types@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes

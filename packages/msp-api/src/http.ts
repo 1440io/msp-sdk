@@ -63,6 +63,12 @@ export interface RetryOptions {
 export interface HttpClientOptions {
   baseUrl: string;
   tokenProvider?: TokenProvider | undefined;
+  /**
+   * Sent as `x-organization-id` on every authenticated request. The API scopes
+   * a credential to one organization through this header and answers `400`
+   * without it, so it is applied here rather than route by route.
+   */
+  organizationId?: string | undefined;
   fetch?: FetchLike | undefined;
   timeoutMs?: number;
   retry?: RetryOptions;
@@ -83,6 +89,7 @@ const DEFAULT_TIMEOUT_MS = 30_000;
  */
 export class HttpClient {
   readonly baseUrl: string;
+  readonly organizationId: string | undefined;
   #tokenProvider: TokenProvider | undefined;
   readonly #fetch: FetchLike;
   readonly #timeoutMs: number;
@@ -96,6 +103,7 @@ export class HttpClient {
 
   constructor(options: HttpClientOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, '');
+    this.organizationId = options.organizationId;
     this.#tokenProvider = options.tokenProvider;
     this.#fetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
     this.#timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -145,6 +153,11 @@ export class HttpClient {
         headers['authorization'] = `Bearer ${await this.#tokenProvider.getToken({
           ...(options.signal ? { signal: options.signal } : {}),
         })}`;
+        // Set after the caller's headers so a per-call override still wins:
+        // `??=` leaves an explicit `x-organization-id` alone.
+        if (this.organizationId !== undefined) {
+          headers['x-organization-id'] ??= this.organizationId;
+        }
       }
 
       await this.#onRequest?.({ method, url, headers, attempt });

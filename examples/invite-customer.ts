@@ -15,25 +15,25 @@ if (!phoneNumber) {
 
 const client = MspClient.fromEnv();
 
-// Creating returns { messageId, duplicate } — messageId is the invitation id.
-const { messageId, duplicate } = await client.invitations.create({
+// Creating returns { messagingInvitationId, duplicate }.
+const { messagingInvitationId, duplicate } = await client.invitations.create({
   phoneNumber,
   targetStatus: 'agent',
   targetFirstName: 'Ada',
 });
-console.log('created:', messageId, duplicate ? '(replay of a persisted invitation)' : '');
+console.log('created:', messagingInvitationId, duplicate ? '(replay of a persisted invitation)' : '');
 
-let invitation = await client.invitations.get(messageId);
+let invitation = await client.invitations.get(messagingInvitationId);
 console.log('status:', invitation.status);
 
 while (!isTerminalInvitationStatus(invitation.status)) {
   await new Promise((resolve) => setTimeout(resolve, 2000));
-  invitation = await client.invitations.get(messageId);
+  invitation = await client.invitations.get(messagingInvitationId);
   console.log('status:', invitation.status);
 }
 
 console.log(
   invitation.status === 'accepted'
     ? `accepted — conversation ${invitation.conversationId}`
-    : `ended as ${invitation.status} (${invitation.reasonCode ?? 'no reason code'})`,
+    : `ended as ${invitation.status}`,
 );

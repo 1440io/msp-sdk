@@ -53,31 +53,70 @@ export interface ValidationIssue {
 }
 
 // ---------------------------------------------------------------------------
-// Auth
+// Access
 // ---------------------------------------------------------------------------
 
-/** Result of exchanging an integration API key for a short-lived access JWT. */
-export type IntegrationTokenResponse = Schemas['IntegrationTokenResult'];
-/** The display-only authorization grant carried alongside a minted token. */
-export type ActorGrant = Schemas['ActorGrant'];
+/**
+ * What `GET /api/v0/access` reports for your credential in one organization.
+ *
+ * This replaced the token exchange. The API key is now sent directly as the
+ * bearer on every call, alongside an `x-organization-id` header, so there is
+ * no JWT to mint, cache or refresh.
+ */
+export type OrganizationAccess = Schemas['OrganizationAccess'];
+
+/** The access level a credential holds in an organization. */
+export type AccessTier = OrganizationAccess['tier'];
+
+/** Every access tier the spec declares. */
+export const ACCESS_TIERS = ['member', 'admin'] as const satisfies readonly AccessTier[];
 
 // ---------------------------------------------------------------------------
 // Conversations
 // ---------------------------------------------------------------------------
 
-/** A conversation summary row. */
+/**
+ * A conversation.
+ *
+ * It no longer carries messages: history moved to its own route, so read it
+ * with `conversations.messages(id)`.
+ */
 export type Conversation = Schemas['Conversation'];
-/** A conversation together with its window of messages. */
-export type ConversationDetail = Schemas['ConversationDetail'];
-/** A cursor-paginated page of conversation summaries. */
+/** A cursor-paginated page of conversations. */
 export type ConversationListResponse = Schemas['ConversationList'];
-/** Body for renaming a conversation's customer. */
+/** A cursor-paginated page of stored messages, newest first. */
+export type ConversationMessageListResponse = Schemas['ConversationMessageList'];
+/** Body for updating a conversation's customer name, its status, or both. */
 export type UpdateConversationBody = Schemas['UpdateConversationBody'];
 
-/** A stored message, as the conversation-detail route returns it. */
+/**
+ * A stored message, discriminated on `direction`.
+ *
+ * Inbound messages always come from the customer; outbound ones name the user,
+ * integration or system that sent them. Narrow with {@link isInboundMessage}
+ * rather than reading `actor` defensively.
+ */
 export type ConversationMessage = Schemas['ConversationMessage'];
+/** A stored message the customer sent. */
+export type InboundConversationMessage = Schemas['InboundConversationMessage'];
+/** A stored message the business sent. */
+export type OutboundConversationMessage = Schemas['OutboundConversationMessage'];
 /** An attachment on a stored message. */
 export type ConversationMessageAttachment = Schemas['ConversationMessageAttachment'];
+
+/** Narrow a stored message to the customer's side of the conversation. */
+export function isInboundMessage(
+  message: ConversationMessage,
+): message is InboundConversationMessage {
+  return message.direction === 'inbound';
+}
+
+/** Narrow a stored message to the business's side of the conversation. */
+export function isOutboundMessage(
+  message: ConversationMessage,
+): message is OutboundConversationMessage {
+  return message.direction === 'outbound';
+}
 
 // ---------------------------------------------------------------------------
 // Sending
@@ -146,20 +185,26 @@ export type MessagingInvitationErrorCode = Extract<
 /** Lifecycle status of a messaging invitation. */
 export type InvitationStatus = MessagingInvitation['status'];
 
-/** Every invitation status the spec declares. */
+/**
+ * Every invitation status the spec declares.
+ *
+ * This revision dropped `submitting`, `provider_rejected` and `error`: a
+ * submission that fails now raises an {@link ApiError} instead of being
+ * recorded as an invitation, so a stored invitation has always reached Apple.
+ */
 export const INVITATION_STATUSES = [
-  'submitting',
   'submitted',
-  'provider_rejected',
-  'error',
   'accepted',
   'declined',
 ] as const satisfies readonly InvitationStatus[];
 
-/** Invitation statuses that are terminal — no further transitions follow. */
+/**
+ * Invitation statuses that are terminal — no further transitions follow.
+ *
+ * `declined` is terminal only by convention: acceptance can still supersede a
+ * decline, so treat it as the last word on intent, not on the invitation.
+ */
 export const TERMINAL_INVITATION_STATUSES = [
-  'provider_rejected',
-  'error',
   'accepted',
   'declined',
 ] as const satisfies readonly InvitationStatus[];
@@ -169,8 +214,8 @@ export function isTerminalInvitationStatus(status: InvitationStatus): boolean {
   return (TERMINAL_INVITATION_STATUSES as readonly InvitationStatus[]).includes(status);
 }
 
-/** Machine-readable terminal reason on a failed invitation. */
-export type InvitationReasonCode = MessagingInvitation['reasonCode'];
+/** How the conversation should be handled once the invitation is accepted. */
+export type InvitationTargetStatus = MessagingInvitation['targetStatus'];
 
 // ---------------------------------------------------------------------------
 // Templates & rich assets
@@ -274,41 +319,25 @@ export type MediaUploadSuccess = Schemas['MediaUploadResult'];
 export type MediaAccessUrlSuccess = Schemas['MediaAccessUrlResult'];
 /** An active channel configured for the org. */
 export type Channel = Schemas['Channel'];
-/** The set of active channels for the org. */
+/** A page of active channels for the org. */
 export type ChannelListResponse = Schemas['ChannelList'];
-/** A messaging channel as organization admins see it. */
-export type AdminOrganizationChannel = Schemas['AdminOrganizationChannel'];
 /** Organization-level settings. */
 export type OrganizationSettings = Schemas['OrganizationSettings'];
-/** TikTok channel connection status. */
-export type TikTokChannelStatus = Schemas['TikTokChannelStatus'];
 
-/**
- * The channel platform a conversation is carried over.
- *
- * Conversations are AMB-only in this spec revision, even though the channel
- * registry still recognizes more platforms — see {@link ChannelListPlatform}.
- */
-export type ChannelPlatform = Conversation['channelPlatform'];
+/** The channel platform a conversation is carried over. */
+export type ChannelPlatform = Conversation['channel'];
 
 /** A platform the channel registry recognizes. */
 export type ChannelListPlatform = Channel['platform'];
 
-/** Every platform the channel registry declares. */
-export const CHANNEL_PLATFORMS = [
-  'amb',
-  'tiktok',
-  'whatsapp',
-  'rcs',
-  'sms',
-  'instagram',
-  'facebook_messenger',
-  'telegram',
-  'line',
-  'wechat',
-  'email',
-  'custom',
-] as const satisfies readonly ChannelListPlatform[];
+/**
+ * Every platform the channel registry declares.
+ *
+ * This revision narrowed the registry to AMB alone. The wider list this
+ * package used to export described platforms the spec no longer admits, so
+ * code switching on it was branching on values the API cannot return.
+ */
+export const CHANNEL_PLATFORMS = ['amb'] as const satisfies readonly ChannelListPlatform[];
 
 /**
  * How a conversation is being handled.
@@ -335,7 +364,19 @@ export const SETTABLE_CONVERSATION_STATUSES = [
   'closed',
 ] as const satisfies readonly ConversationStatus[];
 
-/** True while a conversation is still routed to bot integrations. */
+/**
+ * True while 1440 still routes the conversation to bot integrations — `bot`
+ * and `agent_requested`.
+ *
+ * **Do not use this to decide whether to send an automatic reply.** It is true
+ * for `agent_requested`, which is a customer or operator asking for a person;
+ * answering automatically there is the one outcome a handover feature must
+ * avoid. Requesting an agent deliberately does not stop delivery, so that
+ * decision belongs to your own gate, which should treat both
+ * `agent_requested` and `agent` as "a human has this".
+ *
+ * This answers "will 1440 keep delivering to my integration", nothing more.
+ */
 export function isBotHandled(status: ConversationStatus): boolean {
   return status === 'bot' || status === 'agent_requested';
 }
@@ -368,16 +409,17 @@ export interface WebhookEventMap {
 /** The invitation transition carried by a `messaging_invitation.updated` event. */
 export type InvitationTransition = WebhookMessagingInvitationUpdatedEvent['messagingInvitation'];
 
-/** The inbound message carried by a `message.received` event. */
+/**
+ * The inbound message carried by a `message.received` event.
+ *
+ * One shape now, rather than a visible/redacted union: when `redacted` is true
+ * `content` is `null` and the attachments still resolve, so check `redacted`
+ * (or simply test `content`) instead of narrowing the message type.
+ */
 export type InboundMessage = Schemas['WebhookInboundMessage'];
 
-/** An inbound message whose body was delivered. */
-export type InboundMessageVisible = Schemas['WebhookInboundMessageVisible'];
-/** An inbound message whose body was withheld (a private form response). */
-export type InboundMessageRedacted = Schemas['WebhookInboundMessageRedacted'];
-
 /** An attachment on an inbound message. */
-export type InboundAttachment = NonNullable<InboundMessageVisible['attachments']>[number];
+export type InboundAttachment = NonNullable<InboundMessage['attachments']>[number];
 
 /**
  * Inbound message content, discriminated by `kind`.
@@ -488,8 +530,8 @@ export const DEVICE_CAPABILITIES = [
   'FORM',
 ] as const satisfies readonly DeviceCapability[];
 
-/** A permission an integration's grant can carry. */
-export type PermissionKey = ActorGrant['permissionKeys'][number];
+/** A permission an integration's credential can carry. */
+export type PermissionKey = OrganizationAccess['permissionKeys'][number];
 
 /**
  * Every permission the spec declares.

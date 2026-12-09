@@ -8,10 +8,10 @@ const client = MspClient.fromEnv();
 
 try {
   let count = 0;
-  for await (const conversation of client.conversations.list({ status: 'bot', count: 50 })) {
+  for await (const conversation of client.conversations.list({ status: 'bot', limit: 50 })) {
     const name = [conversation.firstName, conversation.lastName].filter(Boolean).join(' ') || '(unnamed)';
     console.log(
-      `${conversation.id}  ${conversation.channelPlatform.padEnd(10)} ${conversation.status.padEnd(16)} ${name}`,
+      `${conversation.id}  ${conversation.channel.padEnd(10)} ${conversation.status.padEnd(16)} ${name}`,
     );
     count += 1;
     if (count >= 100) break; // Stop early — the iterator will not fetch another page.

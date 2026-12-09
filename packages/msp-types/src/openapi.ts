@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/api/v0/admin/organization/channels": {
+    "/api/v0/access": {
         parameters: {
             query?: never;
             header?: never;
@@ -12,38 +12,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the organization’s messaging channels
-         * @description List connected messaging channels; increase `count` to see more, up to 100. This endpoint has no cursor.
-         *
-         *     **Required Access Level:** Admin
-         *
-         *     **Required Permissions:** `ViewChannels`
+         * Get your access
+         * @description Returns the access level and permissions for your credential in the organization named by `x-organization-id`. Compare the returned permissions with the requirements of the endpoint you want to call.
          */
-        get: operations["listAdminOrganizationChannels"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v0/admin/organization/channels/tiktok": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get TikTok channel status
-         * @description Read the organization’s TikTok connection status.
-         *
-         *     **Required Access Level:** Admin
-         *
-         *     **Required Permissions:** `ViewChannels`
-         */
-        get: operations["getAdminOrganizationTikTokStatus"];
+        get: operations["getOrganizationAccess"];
         put?: never;
         post?: never;
         delete?: never;
@@ -85,7 +57,7 @@ export interface paths {
         };
         /**
          * List rich templates
-         * @description List the organization’s templates, newest first, with optional status and type filters. Pass `nextCursor` as `before` for another page; null marks the last page.
+         * @description List the organization’s templates, newest first, with optional status and type filters.
          *
          *     **Required Access Level:** Admin
          *
@@ -205,7 +177,7 @@ export interface paths {
         };
         /**
          * List rich-message assets
-         * @description List the organization’s rich-message assets, newest first, with optional channel and size-class filters. Pass `nextCursor` as `before` for another page; null marks the last page. Asset URLs are valid for seven days.
+         * @description List the organization’s rich-message assets, newest first, with optional channel and size-class filters. Asset URLs are valid for seven days.
          *
          *     **Required Access Level:** Admin
          *
@@ -215,7 +187,7 @@ export interface paths {
         put?: never;
         /**
          * Upload a rich-message asset
-         * @description Upload a PNG library asset as `multipart/form-data` with `channel`, `usage`, `displayName`, and one `file`. File limits depend on `usage`. The asset includes a URL valid for seven days.
+         * @description Upload a PNG library asset as `multipart/form-data` with one `file` and one text part each for `channel`, `usage`, and `displayName`. File limits depend on `usage`. The asset includes a URL valid for seven days.
          *
          *     **Required Access Level:** Admin
          *
@@ -252,28 +224,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v0/auth/integration/token": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Exchange an integration API key for an access token
-         * @description Exchange an integration API key for an access token. Send the API key as `Authorization: Bearer <API key>` with no body; use the API key only on this endpoint.
-         *
-         *     Use the returned token as `Authorization: Bearer <token>` on other requests. Cache the token and reuse it until shortly before `expiresAt`; do not exchange the key on every request. On `429`, wait the `Retry-After` interval.
-         */
-        post: operations["exchangeIntegrationToken"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v0/channels": {
         parameters: {
             query?: never;
@@ -283,7 +233,7 @@ export interface paths {
         };
         /**
          * List active channels
-         * @description List the organization’s active messaging channels.
+         * @description List the organization’s active messaging channels. An organization has at most one channel per platform, so the list is returned whole.
          *
          *     **Required Permissions:** `ViewChannels`
          */
@@ -305,7 +255,7 @@ export interface paths {
         };
         /**
          * List conversations
-         * @description List the organization’s conversations by newest activity, with optional status and opt-out filters. Pass `nextCursor` as `cursor` for another page; null marks the last page.
+         * @description List the organization’s conversations by newest activity, with optional status and opt-out filters. If a conversation receives a new message while you page, it moves to the front without appearing twice.
          *
          *     **Required Permissions:** `ViewConversations`
          */
@@ -326,8 +276,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get a conversation with its messages
-         * @description Read a conversation and its messages, oldest first within the page. Omit `before` for the newest page; pass its oldest message ID as `before` to read older messages. Conversations outside the organization return 404. Sensitive content requires `ViewSensitiveResponses`; otherwise content is null and `redacted` is true.
+         * Get a conversation
+         * @description Read a conversation. For message history, use `GET /api/v0/conversations/{conversationId}/messages`. A conversation outside your organization returns `404`.
          *
          *     **Required Permissions:** `ViewConversations`
          */
@@ -344,6 +294,28 @@ export interface paths {
          *     **Required Permissions:** `ManageConversations`
          */
         patch: operations["updateConversation"];
+        trace?: never;
+    };
+    "/api/v0/conversations/{conversationId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List conversation messages
+         * @description List a conversation’s messages, newest first. A conversation outside your organization returns `404`. Sensitive content requires `ViewSensitiveResponses`. Without it, sensitive messages have `content: null` and `redacted: true`.
+         *
+         *     **Required Permissions:** `ViewMessages`
+         */
+        get: operations["listConversationMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v0/conversations/{conversationId}/request-agent": {
@@ -377,7 +349,7 @@ export interface paths {
         };
         /**
          * Get a read URL for an attachment
-         * @description Get a URL for an organization-owned message attachment in the `ready` state; other states return 409. Use `messages[].attachments[].id` from conversation history, which differs from the uploaded `mediaAssetId`. Request a fresh URL after `expiresAt`.
+         * @description Use an attachment’s `id` from `GET /api/v0/conversations/{conversationId}/messages`. Only `ready` attachments have a URL. Other states return `409`. Request a fresh URL after `expiresAt`.
          *
          *     **Required Permissions:** `ViewMessages`
          */
@@ -401,9 +373,9 @@ export interface paths {
         put?: never;
         /**
          * Upload a media asset
-         * @description Upload raw media bytes, up to 100 MiB (104,857,600 bytes), with metadata in the request headers. Set `content-type` to the MIME type, or `application/octet-stream` when unknown.
+         * @description Upload raw file bytes. Uploads over 100 MiB return `413`. Pass the download name in `filename`. Set `Content-Type` to the file’s MIME type, or `application/octet-stream` if unknown.
          *
-         *     Use the returned `mediaAssetId` in `attachmentIds` when sending. To download a resulting attachment, use its distinct `messages[].attachments[].id` from conversation history.
+         *     Use the returned `mediaAssetId` in `mediaAssetIds` when sending. To download a resulting attachment, use its own `attachments[].id` from the conversation messages.
          *
          *     **Required Permissions:** `SendMessages`
          */
@@ -414,7 +386,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v0/messaging/invitations": {
+    "/api/v0/messaging-invitations": {
         parameters: {
             query?: never;
             header?: never;
@@ -423,28 +395,20 @@ export interface paths {
         };
         /**
          * List messaging invitations
-         * @description List the organization’s invitations, newest first, with an optional status filter. Pass `nextCursor` as `cursor` for another page; null marks the last page.
+         * @description List the organization’s invitations, newest first, with an optional status filter.
          *
          *     **Required Permissions:** `SendMessagingInvitations`, `SendMessages`
          */
         get: operations["listMessagingInvitations"];
         put?: never;
-        /**
-         * Create a messaging invitation
-         * @description Invite a recipient to an AMB conversation. Omit `branding` to use saved configuration.
-         *
-         *     The body limit is 256 KiB. Reuse `requestMessageId` with identical bytes to replay a successful submission. Failed attempts leave the ID reusable; uncertain submissions may already have reached the recipient.
-         *
-         *     **Required Permissions:** `SendMessagingInvitations`, `SendMessages`
-         */
-        post: operations["createMessagingInvitation"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v0/messaging/invitations/{messagingInvitationId}": {
+    "/api/v0/messaging-invitations/{messagingInvitationId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -466,6 +430,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v0/messaging/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a messaging invitation
+         * @description Invite a recipient to an AMB conversation. Omit `branding` to use saved configuration.
+         *
+         *     The JSON request body limit is 256 KiB. Reuse `requestMessageId` with identical bytes to replay a successful submission. Failed attempts leave the ID reusable; uncertain submissions may already have reached the recipient.
+         *
+         *     **Required Permissions:** `SendMessagingInvitations`, `SendMessages`
+         */
+        post: operations["createMessagingInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v0/messaging/request-payment": {
         parameters: {
             query?: never;
@@ -478,6 +466,8 @@ export interface paths {
         /**
          * Request an Apple Pay payment
          * @description Request an Apple Pay payment in an AMB conversation. Reuse the same request ID and bytes to replay a successful result. Uncertain sends can create multiple payable messages; the payment gateway must deduplicate by `requestMessageId`.
+         *
+         *     JSON request bodies are limited to 1,048,576 bytes.
          *
          *     **Required Permissions:** `SendMessages`, `RequestPayments`
          */
@@ -499,9 +489,9 @@ export interface paths {
         put?: never;
         /**
          * Send a message
-         * @description Send text, uploaded media, a published template, or an authentication message to a conversation. Text needs a nonblank `body`, 1–10 uploaded `mediaAssetId` values in `attachmentIds`, or both; for attachments only, set `body` to `""`. Resulting attachments have distinct IDs in `messages[].attachments[].id` for access-URL requests. Template variables must match the template’s declarations.
+         * @description Send text, uploaded media, a published template, or an authentication message to a conversation. Text needs a nonblank `body`, 1–10 uploaded media asset IDs in `mediaAssetIds`, or both; omit `body` to send media only. Resulting attachments have their own IDs in the message’s `attachments[].id`, used for access-URL requests. Template variables must match the template’s declarations.
          *
-         *     Request bodies are limited to 5,000,000 bytes. After a timeout, delivery may already have occurred. Reuse `requestMessageId` with identical bytes to replay a successful result, including after opt-out; different bytes return 409. Concurrent requests and retries after an uncertain send can deliver multiple copies, even for conflicting requests. Retry uncertain sends with the same ID and bytes.
+         *     JSON request bodies are limited to 1,048,576 bytes. After a timeout, delivery may already have occurred. Reuse `requestMessageId` with identical bytes to replay a successful result, including after opt-out; different bytes return 409. Concurrent requests and retries after an uncertain send can deliver multiple copies, even for conflicting requests. Retry uncertain sends with the same ID and bytes.
          *
          *     **Required Permissions:** `SendMessages`
          */
@@ -525,7 +515,7 @@ export interface paths {
          * Send channel content
          * @description Send channel content selected by `content.kind`; use `amb.url_payload` for Apple Music, Apple Maps, or App Clip URLs without a template. Apple determines URL support.
          *
-         *     Request bodies are limited to 5,000,000 bytes; inline PNG images allow 200,000 decoded bytes. Provider acceptance does not guarantee device rendering. After a timeout, delivery may already have occurred. Reuse the same per-conversation `requestMessageId` and identical bytes to replay a successful result, including after opt-out; different bytes return 409. Concurrent requests and retries after uncertain sends can deliver multiple copies, even for conflicting requests.
+         *     JSON request bodies are limited to 5,000,000 bytes; inline PNG images allow 200,000 decoded bytes. Provider acceptance does not guarantee device rendering. After a timeout, delivery may already have occurred. Reuse the same per-conversation `requestMessageId` and identical bytes to replay a successful result, including after opt-out; different bytes return 409. Concurrent requests and retries after uncertain sends can deliver multiple copies, even for conflicting requests.
          *
          *     **Required Permissions:** `SendMessages`, `SendRawChannelPayloads`
          */
@@ -567,7 +557,7 @@ export interface paths {
         };
         /**
          * List published rich templates
-         * @description List the organization’s published templates, newest first, with an optional type filter. Pass `nextCursor` as `before` for another page; null marks the last page.
+         * @description List the organization’s published templates, newest first, with an optional type filter.
          *
          *     **Required Permissions:** `ViewTemplates`
          */
@@ -615,9 +605,7 @@ export interface webhooks {
         put?: never;
         /**
          * A customer message was received
-         * @description Receive a customer message and conversation details. `message.content` has the same fields as conversation history content. A form response with `private: true` is sensitive. Without `ViewSensitiveResponses`, sensitive content is null and `redacted` is true; attachment metadata and URLs remain available. `eventId` and `Webhook-Id` equal `message.id` and remain stable across retries and replay; `message.createdAt` retains the original timestamp. Unknown routing values are null; an empty `capabilityList` means none reported.
-         *
-         *     Events are POSTed to the configured webhook URL. Return any 2xx to acknowledge; network errors and non-2xx responses retry with exponential backoff. Deduplicate using `Webhook-Id`.
+         * @description Grant `ViewMessages` to receive this event. If the integration lacks it, deliveries and replays are skipped. The delivery log shows `permission_revoked`. Network errors and unsuccessful responses are retried with exponential backoff.
          */
         post: operations["webhookMessageReceived"];
         delete?: never;
@@ -649,65 +637,34 @@ export interface webhooks {
 }
 export interface components {
     schemas: {
-        /** @description Granted access level and permissions. */
-        ActorGrant: {
-            /** @description Granted permission keys. */
-            permissionKeys: ("ViewOrganization" | "ManageOrganization" | "ViewMembers" | "ManageMembers" | "ViewChannels" | "ManageChannels" | "SendMessagingInvitations" | "SendMessages" | "ViewMessages" | "ViewConversations" | "ManageConversations" | "ViewTemplates" | "ManageTemplates" | "ViewCustomers" | "ManageCustomers" | "ViewAudit" | "ViewPermissionSets" | "CreatePermissionSets" | "DeletePermissionSets" | "ViewIntegrations" | "ManageIntegrations" | "ManagePermissions" | "ViewSensitiveResponses" | "SendRawChannelPayloads" | "RequestPayments" | "RequestAgent")[];
-            /**
-             * @description Actor’s access level.
-             * @enum {string}
-             */
-            tier: "member" | "admin";
-        };
-        /** @description A messaging channel connected to the organization. */
-        AdminOrganizationChannel: {
-            displayName: string;
-            externalId: string;
-            id: string;
-            isActive: boolean;
-            /** @enum {string} */
-            platform: "amb" | "tiktok" | "whatsapp";
-        };
-        /** @description The organization’s connected messaging channels. */
-        AdminOrganizationChannelList: components["schemas"]["AdminOrganizationChannel"][];
-        /** @description Error message and machine-readable `code`. Some codes carry one extra field: `issues`, `missingPermission`, `messageId`, or `reasons`. */
+        /** @description Error message and machine-readable `code`. Some codes carry one extra field: `issues`, `missingPermission`, `messageId`, `messagingInvitationId`, or `reasons`. */
         ApiError: {
-            /** @enum {string} */
-            code: "validation_failed";
-            /** @description Human-readable explanation of why the request failed. */
-            error: string;
-            /** @description Every field the request schema rejected. */
-            issues: {
+            /** @description Machine-readable error code. New codes can be added at any time; treat an unrecognized code by its HTTP status. */
+            code: string;
+            /** @description Every field the request schema rejected. Present with `validation_failed`. */
+            issues?: {
                 message: string;
                 /** @description Dot path of the rejected field, such as `content.items.0.title`; empty for the request root. */
                 path: string;
             }[];
-        } | {
-            /** @enum {string} */
-            code: "permission_denied";
             /** @description Human-readable explanation of why the request failed. */
-            error: string;
-            /** @description Permission the caller lacks. */
-            missingPermission: string;
-        } | {
-            /** @enum {string} */
-            code: "outcome_unknown";
-            /** @description Human-readable explanation of why the request failed. */
-            error: string;
+            message: string;
             /**
              * Format: uuid
-             * @description Identifier of the message the channel accepted.
+             * @description Identifier of the message the channel accepted. Present with `outcome_unknown` from a message send.
              */
-            messageId: string;
-        } | {
-            /** @enum {string} */
-            code: "duplicate_template_name" | "template_not_found" | "template_not_published" | "template_archived" | "template_delete_forbidden" | "invalid_template_definition" | "undeclared_variable_reference" | "unsatisfiable_variable_type" | "block_type_unsupported" | "missing_asset" | "payload_limit_exceeded" | "missing_variable_value" | "invalid_variable_value" | "asset_load_failed" | "asset_format_unsupported" | "asset_format_mismatch" | "asset_too_large" | "asset_invalid_dimensions" | "asset_in_use";
-            /** @description Human-readable explanation of why the request failed. */
-            error: string;
-            /** @description Every template rule the request violated. */
-            reasons: {
-                /** @enum {string} */
-                code: "duplicate_template_name" | "template_not_found" | "template_not_published" | "template_archived" | "template_delete_forbidden" | "invalid_template_definition" | "undeclared_variable_reference" | "unsatisfiable_variable_type" | "block_type_unsupported" | "missing_asset" | "payload_limit_exceeded" | "missing_variable_value" | "invalid_variable_value" | "asset_load_failed" | "asset_format_unsupported" | "asset_format_mismatch" | "asset_too_large" | "asset_invalid_dimensions" | "asset_in_use";
+            messageId?: string;
+            /**
+             * Format: uuid
+             * @description Identifier of the invitation the channel accepted. Present with `outcome_unknown` from a messaging invitation.
+             */
+            messagingInvitationId?: string;
+            /** @description Permission the caller lacks. Present with `permission_denied`. */
+            missingPermission?: string;
+            /** @description Every template rule the request violated. Present with template codes such as `template_not_found` and `invalid_template_definition`. */
+            reasons?: {
+                /** @description Machine-readable reason code. Treat an unrecognized code as a generic rejection. */
+                code: string;
                 constraint?: string;
                 message: string;
                 /** @enum {string} */
@@ -715,11 +672,64 @@ export interface components {
                 slotName?: string;
                 variableName?: string;
             }[];
-        } | {
-            /** @enum {string} */
-            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "too_many_requests" | "internal_error" | "service_unavailable" | "request_mismatch" | "conversation_opted_out" | "provider_rejected" | "recipient_unavailable" | "dependency_unavailable" | "provider_unavailable" | "deadline_exceeded" | "request_cancelled" | "apple_pay_unavailable" | "apple_pay_session_expired" | "apple_pay_merchant_mismatch" | "apple_pay_gateway_mismatch" | "invalid_recipient" | "invalid_target_name" | "messaging_invitation_unavailable" | "custom_branding_not_approved" | "invalid_brand_logo";
-            /** @description Human-readable explanation of why the request failed. */
-            error: string;
+        };
+        /** @description Canonical block content, rendered for each channel, with declared template variables. */
+        CanonicalRichTemplateDefinition: {
+            block: {
+                body: string;
+                /** @enum {string} */
+                kind: "text";
+            } | {
+                items: {
+                    id: string;
+                    title: string;
+                }[];
+                /** @enum {string} */
+                kind: "quick_reply";
+                summaryText: string;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "canonical";
+            variables: {
+                /** @enum {string|null} */
+                itemSchema: "list_picker_item" | "timeslot" | null;
+                name: string;
+                required: boolean;
+                /** @enum {string} */
+                type: "text" | "url" | "datetime" | "collection";
+            }[];
+        };
+        /** @description Stored canonical block content with its declared template variables. */
+        CanonicalRichTemplateDefinitionView: {
+            block: {
+                body: string;
+                /** @enum {string} */
+                kind: "text";
+            } | {
+                items: {
+                    id: string;
+                    title: string;
+                }[];
+                /** @enum {string} */
+                kind: "quick_reply";
+                summaryText: string;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "canonical";
+            variables: {
+                /** @enum {string|null} */
+                itemSchema: "list_picker_item" | "timeslot" | null;
+                name: string;
+                required: boolean;
+                /** @enum {string} */
+                type: "text" | "url" | "datetime" | "collection";
+            }[];
         };
         /** @description Active channel for the authenticated organization. */
         Channel: {
@@ -734,12 +744,11 @@ export interface components {
              * @description Channel platform.
              * @enum {string}
              */
-            platform: "amb" | "tiktok" | "whatsapp" | "rcs" | "sms" | "instagram" | "facebook_messenger" | "telegram" | "line" | "wechat" | "email" | "custom";
+            platform: "amb";
         };
         /** @description Active channels for the authenticated organization. */
         ChannelList: {
-            /** @description Active channels for the authenticated organization. */
-            channels: components["schemas"]["Channel"][];
+            items: components["schemas"]["Channel"][];
         };
         /** @description Conversation between the organization and one customer on one channel. */
         Conversation: {
@@ -747,10 +756,10 @@ export interface components {
             assignedUserId: string | null;
             /** @description Last reported device capabilities; null if unknown, or an empty array if none were reported. */
             capabilityList: ("QUICK" | "LIST" | "TIME" | "AUTH" | "AUTH2" | "FORM")[] | null;
+            /** @enum {string} */
+            channel: "amb";
             /** @description Customer address on this channel; it may differ from a phone number. */
             channelAddress: string;
-            /** @enum {string} */
-            channelPlatform: "amb";
             /** Format: date-time */
             createdAt: string;
             email: string | null;
@@ -765,44 +774,6 @@ export interface components {
             lastMessageAt: string;
             lastName: string | null;
             locale: string | null;
-            /** @description Whether the customer has opted out; a customer message other than `opt_out` clears opt-out. */
-            optedOut: boolean;
-            /**
-             * Format: uuid
-             * @description Organization that owns the conversation.
-             */
-            organizationId: string;
-            /**
-             * @description Handling state. New conversations default to `bot`. A customer message other than `opt_out` reopens closed or opted-out conversations as `bot`, unless an accepted invitation specifies another state. Opt-out messages preserve status.
-             * @enum {string}
-             */
-            status: "bot" | "agent_requested" | "agent" | "closed";
-        };
-        /** @description A single conversation with its message window. */
-        ConversationDetail: {
-            /** Format: uuid */
-            assignedUserId: string | null;
-            /** @description Last reported device capabilities; null if unknown, or an empty array if none were reported. */
-            capabilityList: ("QUICK" | "LIST" | "TIME" | "AUTH" | "AUTH2" | "FORM")[] | null;
-            /** @description Customer address on this channel; it may differ from a phone number. */
-            channelAddress: string;
-            /** @enum {string} */
-            channelPlatform: "amb";
-            /** Format: date-time */
-            createdAt: string;
-            email: string | null;
-            firstName: string | null;
-            /** @description Latest group supplied by the customer; null when none has been supplied. */
-            groupId: string | null;
-            /** Format: uuid */
-            id: string;
-            /** @description Latest intent supplied by the customer; null when none has been supplied. */
-            intentId: string | null;
-            /** Format: date-time */
-            lastMessageAt: string;
-            lastName: string | null;
-            locale: string | null;
-            messages: components["schemas"]["ConversationMessage"][];
             /** @description Whether the customer has opted out; a customer message other than `opt_out` clears opt-out. */
             optedOut: boolean;
             /**
@@ -818,126 +789,12 @@ export interface components {
         };
         /** @description A cursor-paginated page of conversations. */
         ConversationList: {
-            conversations: components["schemas"]["Conversation"][];
-            /** Format: uuid */
+            items: components["schemas"]["Conversation"][];
+            /** @description Pass as `cursor` to read the next page; null on the last page. */
             nextCursor: string | null;
         };
-        /** @description Message in conversation history, with explicit redaction status. */
-        ConversationMessage: {
-            actor: {
-                /** Format: uuid */
-                id: string;
-                /** @enum {string} */
-                type: "user";
-            } | {
-                /** Format: uuid */
-                id: string;
-                /** @enum {string} */
-                type: "integration";
-            } | {
-                /** @enum {string} */
-                type: "system";
-            };
-            attachments: components["schemas"]["ConversationMessageAttachment"][];
-            /** @enum {string} */
-            channel: "amb";
-            content: Omit<components["schemas"]["OutboundMessageContent"], "kind"> & {
-                source: {
-                    /** @enum {string} */
-                    type: "direct";
-                } | {
-                    /** @enum {string} */
-                    type: "raw";
-                } | {
-                    name: string;
-                    /** Format: uuid */
-                    templateId: string;
-                    /** @enum {string} */
-                    type: "template";
-                };
-            };
-            /** Format: uuid */
-            conversationId: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** @enum {string} */
-            direction: "outbound";
-            externalId: string;
-            /** Format: uuid */
-            id: string;
-            /** @enum {boolean} */
-            redacted: false;
-        } | {
-            actor: {
-                /** Format: uuid */
-                id: string;
-                /** @enum {string} */
-                type: "user";
-            } | {
-                /** Format: uuid */
-                id: string;
-                /** @enum {string} */
-                type: "integration";
-            } | {
-                /** @enum {string} */
-                type: "system";
-            };
-            attachments: components["schemas"]["ConversationMessageAttachment"][];
-            /** @enum {string} */
-            channel: "amb";
-            content: null;
-            /** Format: uuid */
-            conversationId: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** @enum {string} */
-            direction: "outbound";
-            externalId: string;
-            /** Format: uuid */
-            id: string;
-            /** @enum {boolean} */
-            redacted: true;
-        } | {
-            actor: {
-                /** @enum {string} */
-                type: "customer";
-            };
-            attachments: components["schemas"]["ConversationMessageAttachment"][];
-            /** @enum {string} */
-            channel: "amb";
-            content: components["schemas"]["InboundMessageContent"];
-            /** Format: uuid */
-            conversationId: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** @enum {string} */
-            direction: "inbound";
-            externalId: string;
-            /** Format: uuid */
-            id: string;
-            /** @enum {boolean} */
-            redacted: false;
-        } | {
-            actor: {
-                /** @enum {string} */
-                type: "customer";
-            };
-            attachments: components["schemas"]["ConversationMessageAttachment"][];
-            /** @enum {string} */
-            channel: "amb";
-            content: null;
-            /** Format: uuid */
-            conversationId: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** @enum {string} */
-            direction: "inbound";
-            externalId: string;
-            /** Format: uuid */
-            id: string;
-            /** @enum {boolean} */
-            redacted: true;
-        };
+        /** @description Message in conversation history, selected by `direction`. */
+        ConversationMessage: components["schemas"]["OutboundConversationMessage"] | components["schemas"]["InboundConversationMessage"];
         /** @description Attachment metadata for a message in conversation history. */
         ConversationMessageAttachment: {
             /** Format: uri */
@@ -952,6 +809,12 @@ export interface components {
             sortOrder: number;
             /** @enum {string} */
             status: "pending" | "ready" | "failed";
+        };
+        /** @description Page of messages, newest first. */
+        ConversationMessageList: {
+            items: components["schemas"]["ConversationMessage"][];
+            /** @description Pass as `cursor` to read the next page; null on the last page. */
+            nextCursor: string | null;
         };
         /** @description Recipient and invitation options; omit `branding` to use the configured branding. */
         CreateMessagingInvitationBody: {
@@ -971,7 +834,7 @@ export interface components {
             purpose: "connect";
             /**
              * Format: uuid
-             * @description Idempotency key; identical bytes replay a successful submission, while failed attempts leave the key reusable.
+             * @description Your ID for this invitation. Reuse it with the exact same request body to replay a successful submission. You can reuse the ID after a failed attempt.
              */
             requestMessageId: string;
             /** @description Target first name, 1–255 Unicode code points after trimming, without control characters. */
@@ -984,10 +847,30 @@ export interface components {
              */
             targetStatus?: "bot" | "agent" | null;
         };
-        /** @description Resource deletion confirmation. */
-        DeleteResult: {
-            /** @enum {boolean} */
-            deleted: true;
+        /** @description Message received from the customer. */
+        InboundConversationMessage: {
+            actor: {
+                /** @enum {string} */
+                type: "customer";
+            };
+            attachments: components["schemas"]["ConversationMessageAttachment"][];
+            /** @enum {string} */
+            channel: "amb";
+            content: components["schemas"]["InboundMessageContent"] | null;
+            /** Format: uuid */
+            conversationId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            direction: "inbound";
+            externalId: string;
+            /** Format: uuid */
+            id: string;
+            /** @description True when sensitive content is withheld from a reader without `ViewSensitiveResponses`; `content` is then null. */
+            redacted: boolean;
         };
         /** @description Customer message content, selected by `kind`. Fields are flat, not under `data`. */
         InboundMessageContent: components["schemas"]["InboundMessageContentText"] | components["schemas"]["InboundMessageContentOptOut"] | components["schemas"]["InboundMessageContentAmbPaymentResponse"] | components["schemas"]["InboundMessageContentAmbQuickReplyResponse"] | components["schemas"]["InboundMessageContentAmbListPickerResponse"] | components["schemas"]["InboundMessageContentAmbTimePickerResponse"] | components["schemas"]["InboundMessageContentAmbFormResponse"] | components["schemas"]["InboundMessageContentAmbAuthenticationResponse"] | components["schemas"]["InboundMessageContentAmbImessageAppResponse"] | components["schemas"]["InboundMessageContentAmbInvitationResponse"] | components["schemas"]["InboundMessageContentAmbUnrecognizedInteractiveResponse"];
@@ -1209,38 +1092,6 @@ export interface components {
             kind: "text";
             subject?: string;
         };
-        /**
-         * @description Access token, expiry, and granted permissions.
-         * @example {
-         *       "type": "api",
-         *       "tokenType": "Bearer",
-         *       "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.<payload>.<sig>",
-         *       "expiresAt": "2026-06-15T12:15:00.000Z",
-         *       "grant": {
-         *         "tier": "member",
-         *         "permissionKeys": [
-         *           "ViewConversations"
-         *         ]
-         *       }
-         *     }
-         */
-        IntegrationTokenResult: {
-            /**
-             * Format: date-time
-             * @description Expiry of the returned token; renew the token before this time.
-             */
-            expiresAt: string;
-            grant: components["schemas"]["ActorGrant"];
-            /** @description The integration access token. */
-            token: string;
-            /**
-             * @description Authorization scheme for the returned token.
-             * @enum {string}
-             */
-            tokenType: "Bearer";
-            /** @enum {string} */
-            type: "api";
-        };
         /** @description URL for a ready message attachment. */
         MediaAccessUrlResult: {
             /**
@@ -1263,11 +1114,11 @@ export interface components {
         MediaUploadResult: {
             /**
              * Format: uuid
-             * @description Uploaded media asset UUID for `attachmentIds` when sending; resulting message attachments have distinct IDs in conversation history.
+             * @description Uploaded media asset UUID for `mediaAssetIds` when sending; resulting message attachments have their own IDs.
              */
             mediaAssetId: string;
         };
-        /** @description Submitted invitation and its current status; acceptance can supersede decline. `reasonCode` is null, and `conversationId` is set on acceptance. */
+        /** @description A submitted invitation and its current status. Acceptance can supersede decline. `conversationId` is set on acceptance. */
         MessagingInvitation: {
             /**
              * Format: uuid
@@ -1295,10 +1146,8 @@ export interface components {
             id: string;
             /** @enum {string} */
             purpose: "connect";
-            /** @enum {string|null} */
-            reasonCode: "recipient_unavailable" | "provider_rejected" | "provider_error" | "transport_error" | null;
             /** @enum {string} */
-            status: "submitting" | "submitted" | "provider_rejected" | "error" | "accepted" | "declined";
+            status: "submitted" | "accepted" | "declined";
             targetFirstName: string | null;
             targetLastName: string | null;
             /**
@@ -1314,15 +1163,477 @@ export interface components {
             duplicate: boolean;
             /**
              * Format: uuid
-             * @description Invitation UUID to use as `messagingInvitationId` when reading the invitation.
+             * @description Invitation UUID, for reading it with `GET /api/v0/messaging-invitations/{messagingInvitationId}`.
              */
-            messageId: string;
+            messagingInvitationId: string;
         };
-        /** @description Page of invitations, newest first; pass `nextCursor` as `cursor`, or stop when null. */
+        /** @description Page of invitations, newest first. */
         MessagingInvitationList: {
-            messagingInvitations: components["schemas"]["MessagingInvitation"][];
-            /** Format: uuid */
+            items: components["schemas"]["MessagingInvitation"][];
+            /** @description Pass as `cursor` to read the next page; null on the last page. */
             nextCursor: string | null;
+        };
+        /** @description Content native to one channel, with declared template variables. */
+        NativeRichTemplateDefinition: {
+            /** @enum {string} */
+            channel: "amb";
+            content: {
+                /** @enum {string} */
+                kind: "list_picker";
+                receivedBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                replyBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                sections: {
+                    items: {
+                        id: string;
+                        imageSlot: string | null;
+                        subtitle: string | null;
+                        title: string;
+                    }[] | null;
+                    itemsVariable: string | null;
+                    multipleSelection: boolean;
+                    title: string;
+                }[];
+            } | {
+                imageSlot: string | null;
+                /** @enum {string} */
+                kind: "rich_link";
+                title: string;
+                url: string;
+                videoUrl: string | null;
+            } | {
+                event: {
+                    location: {
+                        latitude: number | null;
+                        longitude: number | null;
+                        radius: number | null;
+                        title: string | null;
+                    } | null;
+                    timezoneOffset: number | null;
+                    title: string | null;
+                };
+                /** @enum {string} */
+                kind: "time_picker";
+                receivedBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                replyBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                timeslots: {
+                    durationSeconds: number;
+                    id: string;
+                    startTime: string;
+                }[] | null;
+                timeslotsVariable: string | null;
+            } | {
+                isPrivate: boolean;
+                /** @enum {string} */
+                kind: "form";
+                pages: ({
+                    allowMultiple: boolean;
+                    id: string;
+                    items: {
+                        id: string;
+                        imageSlot: string | null;
+                        nextPageId: string | null;
+                        title: string;
+                        value: string;
+                    }[];
+                    nextPageId: string | null;
+                    /** @enum {string} */
+                    pageType: "select";
+                    submitForm: boolean;
+                    subtitle: string;
+                    title: string | null;
+                } | {
+                    defaultSelectedIndex: number | null;
+                    id: string;
+                    items: {
+                        id: string;
+                        title: string;
+                        value: string;
+                    }[];
+                    nextPageId: string | null;
+                    /** @enum {string} */
+                    pageType: "picker";
+                    pickerTitle: string | null;
+                    submitForm: boolean;
+                    subtitle: string;
+                    title: string | null;
+                } | {
+                    hintText: string | null;
+                    id: string;
+                    nextPageId: string | null;
+                    options: {
+                        dateFormat: string | null;
+                        labelText: string | null;
+                        maximumDate: string | null;
+                        minimumDate: string | null;
+                        startDate: string | null;
+                    };
+                    /** @enum {string} */
+                    pageType: "date_picker";
+                    submitForm: boolean;
+                    subtitle: string;
+                    title: string | null;
+                } | {
+                    hintText: string | null;
+                    id: string;
+                    nextPageId: string | null;
+                    options: {
+                        /** @enum {string} */
+                        inputType: "singleline" | "multiline";
+                        /** @enum {string|null} */
+                        keyboardType: "default" | "asciiCapable" | "numbersAndPunctuation" | "URL" | "numberPad" | "phonePad" | "namePhonePad" | "emailAddress" | "decimalPad" | "webSearch" | null;
+                        labelText: string | null;
+                        maximumCharacterCount: number | null;
+                        placeholder: string | null;
+                        prefixText: string | null;
+                        regex: string | null;
+                        required: boolean;
+                        /** @enum {string|null} */
+                        textContentType: "name" | "namePrefix" | "givenName" | "middleName" | "familyName" | "nameSuffix" | "nickname" | "jobTitle" | "organizationName" | "location" | "fullStreetAddress" | "streetAddressLine1" | "streetAddressLine2" | "addressCity" | "addressState" | "addressCityAndState" | "sublocality" | "countryName" | "postalCode" | "telephoneNumber" | "emailAddress" | "URL" | "creditCardNumber" | "username" | "password" | "newPassword" | "oneTimeCode" | null;
+                    };
+                    /** @enum {string} */
+                    pageType: "input";
+                    submitForm: boolean;
+                    subtitle: string;
+                    title: string | null;
+                })[];
+                receivedBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                replyBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                showSummary: boolean;
+                splash: {
+                    body: string | null;
+                    buttonTitle: string;
+                    header: string | null;
+                    imageSlot: string | null;
+                } | null;
+                startPageId: string | null;
+            } | {
+                appIconSlot: string | null;
+                appId: string;
+                appName: string;
+                extensionBundleId: string;
+                /** @enum {string} */
+                kind: "imessage_app";
+                receivedBubble: {
+                    imageSubtitle: string | null;
+                    imageTitle: string | null;
+                    secondarySubtitle: string | null;
+                    subtitle: string | null;
+                    tertiarySubtitle: string | null;
+                    title: string;
+                };
+                teamId: string;
+                url: string;
+                useLiveLayout: boolean;
+            } | {
+                /** @enum {string} */
+                kind: "app_clip_rich_link";
+                /** @description Two-character App Store region; null uses Apple’s default (US). */
+                storeRegion: string | null;
+                /** @description App Clip URL with optional template variables; must resolve to an absolute HTTPS URL. */
+                url: string;
+            } | {
+                /** @enum {string} */
+                kind: "authentication";
+                receivedBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                redirectURI: string;
+                replyBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                scope: string[];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "native";
+            variables: {
+                /** @enum {string|null} */
+                itemSchema: "list_picker_item" | "timeslot" | null;
+                name: string;
+                required: boolean;
+                /** @enum {string} */
+                type: "text" | "url" | "datetime" | "collection";
+            }[];
+        };
+        /** @description Stored content native to one channel with its declared template variables. */
+        NativeRichTemplateDefinitionView: {
+            /** @enum {string} */
+            channel: "amb";
+            content: {
+                /** @enum {string} */
+                kind: "list_picker";
+                receivedBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                replyBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                sections: {
+                    items: {
+                        id: string;
+                        imageSlot: string | null;
+                        subtitle: string | null;
+                        title: string;
+                    }[] | null;
+                    itemsVariable: string | null;
+                    multipleSelection: boolean;
+                    title: string;
+                }[];
+            } | {
+                imageSlot: string | null;
+                /** @enum {string} */
+                kind: "rich_link";
+                title: string;
+                url: string;
+                videoUrl: string | null;
+            } | {
+                event: {
+                    location: {
+                        latitude: number | null;
+                        longitude: number | null;
+                        radius: number | null;
+                        title: string | null;
+                    } | null;
+                    timezoneOffset: number | null;
+                    title: string | null;
+                };
+                /** @enum {string} */
+                kind: "time_picker";
+                receivedBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                replyBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                timeslots: {
+                    durationSeconds: number;
+                    id: string;
+                    startTime: string;
+                }[] | null;
+                timeslotsVariable: string | null;
+            } | {
+                isPrivate: boolean;
+                /** @enum {string} */
+                kind: "form";
+                pages: ({
+                    allowMultiple: boolean;
+                    id: string;
+                    items: {
+                        id: string;
+                        imageSlot: string | null;
+                        nextPageId: string | null;
+                        title: string;
+                        value: string;
+                    }[];
+                    nextPageId: string | null;
+                    /** @enum {string} */
+                    pageType: "select";
+                    submitForm: boolean;
+                    subtitle: string;
+                    title: string | null;
+                } | {
+                    defaultSelectedIndex: number | null;
+                    id: string;
+                    items: {
+                        id: string;
+                        title: string;
+                        value: string;
+                    }[];
+                    nextPageId: string | null;
+                    /** @enum {string} */
+                    pageType: "picker";
+                    pickerTitle: string | null;
+                    submitForm: boolean;
+                    subtitle: string;
+                    title: string | null;
+                } | {
+                    hintText: string | null;
+                    id: string;
+                    nextPageId: string | null;
+                    options: {
+                        dateFormat: string | null;
+                        labelText: string | null;
+                        maximumDate: string | null;
+                        minimumDate: string | null;
+                        startDate: string | null;
+                    };
+                    /** @enum {string} */
+                    pageType: "date_picker";
+                    submitForm: boolean;
+                    subtitle: string;
+                    title: string | null;
+                } | {
+                    hintText: string | null;
+                    id: string;
+                    nextPageId: string | null;
+                    options: {
+                        /** @enum {string} */
+                        inputType: "singleline" | "multiline";
+                        /** @enum {string|null} */
+                        keyboardType: "default" | "asciiCapable" | "numbersAndPunctuation" | "URL" | "numberPad" | "phonePad" | "namePhonePad" | "emailAddress" | "decimalPad" | "webSearch" | null;
+                        labelText: string | null;
+                        maximumCharacterCount: number | null;
+                        placeholder: string | null;
+                        prefixText: string | null;
+                        regex: string | null;
+                        required: boolean;
+                        /** @enum {string|null} */
+                        textContentType: "name" | "namePrefix" | "givenName" | "middleName" | "familyName" | "nameSuffix" | "nickname" | "jobTitle" | "organizationName" | "location" | "fullStreetAddress" | "streetAddressLine1" | "streetAddressLine2" | "addressCity" | "addressState" | "addressCityAndState" | "sublocality" | "countryName" | "postalCode" | "telephoneNumber" | "emailAddress" | "URL" | "creditCardNumber" | "username" | "password" | "newPassword" | "oneTimeCode" | null;
+                    };
+                    /** @enum {string} */
+                    pageType: "input";
+                    submitForm: boolean;
+                    subtitle: string;
+                    title: string | null;
+                })[];
+                receivedBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                replyBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                showSummary: boolean;
+                splash: {
+                    body: string | null;
+                    buttonTitle: string;
+                    header: string | null;
+                    imageSlot: string | null;
+                } | null;
+                startPageId: string | null;
+            } | {
+                appIconSlot: string | null;
+                appId: string;
+                appName: string;
+                extensionBundleId: string;
+                /** @enum {string} */
+                kind: "imessage_app";
+                receivedBubble: {
+                    imageSubtitle: string | null;
+                    imageTitle: string | null;
+                    secondarySubtitle: string | null;
+                    subtitle: string | null;
+                    tertiarySubtitle: string | null;
+                    title: string;
+                };
+                teamId: string;
+                url: string;
+                useLiveLayout: boolean;
+            } | {
+                /** @enum {string} */
+                kind: "app_clip_rich_link";
+                /** @description Two-character App Store region; null uses Apple’s default (US). */
+                storeRegion: string | null;
+                /** @description App Clip URL with optional template variables; must resolve to an absolute HTTPS URL. */
+                url: string;
+            } | {
+                /** @enum {string} */
+                kind: "authentication";
+                receivedBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                redirectURI: string;
+                replyBubble: {
+                    imageSlot: string | null;
+                    /** @enum {string} */
+                    style: "icon" | "small" | "large";
+                    subtitle: string | null;
+                    title: string;
+                };
+                scope: string[];
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "native";
+            variables: {
+                /** @enum {string|null} */
+                itemSchema: "list_picker_item" | "timeslot" | null;
+                name: string;
+                required: boolean;
+                /** @enum {string} */
+                type: "text" | "url" | "datetime" | "collection";
+            }[];
+        };
+        /** @description Access level and permissions of the calling credential in the organization. */
+        OrganizationAccess: {
+            permissionKeys: ("ViewOrganization" | "ManageOrganization" | "ViewMembers" | "ManageMembers" | "ViewChannels" | "ManageChannels" | "SendMessagingInvitations" | "SendMessages" | "ViewMessages" | "ViewConversations" | "ManageConversations" | "ViewTemplates" | "ManageTemplates" | "ViewCustomers" | "ManageCustomers" | "ViewAudit" | "ViewPermissionSets" | "CreatePermissionSets" | "DeletePermissionSets" | "ViewIntegrations" | "ManageIntegrations" | "ManagePermissions" | "ViewSensitiveResponses" | "SendRawChannelPayloads" | "RequestPayments" | "RequestAgent")[];
+            /** @enum {string} */
+            tier: "member" | "admin";
         };
         /**
          * @description Organization name, read-only slug, and logo URL.
@@ -1334,6 +1645,7 @@ export interface components {
          *     }
          */
         OrganizationSettings: {
+            /** Format: uuid */
             id: string;
             /** @description Logo URL; null when no logo is set. */
             logoUrl: string | null;
@@ -1341,6 +1653,55 @@ export interface components {
             name: string;
             /** @description Read-only organization slug. */
             slug: string;
+        };
+        /** @description Message sent to the customer by a user, an integration, or the system. */
+        OutboundConversationMessage: {
+            actor: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "user";
+            } | {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "integration";
+            } | {
+                /** @enum {string} */
+                type: "system";
+            };
+            attachments: components["schemas"]["ConversationMessageAttachment"][];
+            /** @enum {string} */
+            channel: "amb";
+            content: (Omit<components["schemas"]["OutboundMessageContent"], "kind"> & {
+                source: {
+                    /** @enum {string} */
+                    type: "direct";
+                } | {
+                    /** @enum {string} */
+                    type: "raw";
+                } | {
+                    name: string;
+                    /** Format: uuid */
+                    templateId: string;
+                    /** @enum {string} */
+                    type: "template";
+                };
+            }) | null;
+            /** Format: uuid */
+            conversationId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            direction: "outbound";
+            externalId: string;
+            /** Format: uuid */
+            id: string;
+            /** @description True when sensitive content is withheld from a reader without `ViewSensitiveResponses`; `content` is then null. */
+            redacted: boolean;
         };
         /** @description Sent message content, selected by `kind`. Fields are flat, unlike `RawMessageContent`, and cannot be re-sent. */
         OutboundMessageContent: components["schemas"]["OutboundMessageContentText"] | components["schemas"]["OutboundMessageContentAmbPayment"] | components["schemas"]["OutboundMessageContentAmbQuickReply"] | components["schemas"]["OutboundMessageContentAmbListPicker"] | components["schemas"]["OutboundMessageContentAmbTimePicker"] | components["schemas"]["OutboundMessageContentAmbForm"] | components["schemas"]["OutboundMessageContentAmbAuthentication"] | components["schemas"]["OutboundMessageContentAmbRichLink"] | components["schemas"]["OutboundMessageContentAmbImessageApp"];
@@ -2613,7 +2974,7 @@ export interface components {
             };
             /**
              * Format: uuid
-             * @description Per-conversation idempotency key; reuse it with identical request bytes.
+             * @description Your ID for this message, returned as the message `externalId`. Reusing it in the same conversation with identical request bytes replays the original result.
              */
             requestMessageId: string;
         };
@@ -2662,11 +3023,8 @@ export interface components {
         };
         /** @description Page of library assets, newest first. */
         RichAssetList: {
-            assets: components["schemas"]["RichAssetItem"][];
-            /**
-             * Format: uuid
-             * @description Pass as `before` to fetch the next page. Null when this is the last page.
-             */
+            items: components["schemas"]["RichAssetItem"][];
+            /** @description Pass as `cursor` to read the next page; null on the last page. */
             nextCursor: string | null;
         };
         /** @description Channel support and missing asset bindings; publication also validates content. */
@@ -2691,11 +3049,8 @@ export interface components {
         };
         /** @description Validation reason with a machine-readable code. */
         RichReason: {
-            /**
-             * @description Stable machine-readable reason code.
-             * @enum {string}
-             */
-            code: "duplicate_template_name" | "template_not_found" | "template_not_published" | "template_archived" | "template_delete_forbidden" | "invalid_template_definition" | "undeclared_variable_reference" | "unsatisfiable_variable_type" | "block_type_unsupported" | "missing_asset" | "payload_limit_exceeded" | "missing_variable_value" | "invalid_variable_value" | "asset_load_failed" | "asset_format_unsupported" | "asset_format_mismatch" | "asset_too_large" | "asset_invalid_dimensions" | "asset_in_use";
+            /** @description Machine-readable reason code. New codes can be added; treat an unrecognized code as a generic rejection. */
+            code: string;
             constraint?: string;
             message: string;
             /** @enum {string} */
@@ -2704,257 +3059,12 @@ export interface components {
             variableName?: string;
         };
         /** @description Canonical block or channel-native content with declared template variables. */
-        RichTemplateDefinition: {
-            block: {
-                body: string;
-                /** @enum {string} */
-                kind: "text";
-            } | {
-                items: {
-                    id: string;
-                    title: string;
-                }[];
-                /** @enum {string} */
-                kind: "quick_reply";
-                summaryText: string;
-            };
-            /** @enum {string} */
-            mode: "canonical";
-            variables: {
-                /** @enum {string|null} */
-                itemSchema: "list_picker_item" | "timeslot" | null;
-                name: string;
-                required: boolean;
-                /** @enum {string} */
-                type: "text" | "url" | "datetime" | "collection";
-            }[];
-        } | {
-            /** @enum {string} */
-            channel: "amb";
-            content: {
-                /** @enum {string} */
-                kind: "list_picker";
-                receivedBubble: {
-                    imageSlot: string | null;
-                    /** @enum {string} */
-                    style: "icon" | "small" | "large";
-                    subtitle: string | null;
-                    title: string;
-                };
-                replyBubble: {
-                    imageSlot: string | null;
-                    /** @enum {string} */
-                    style: "icon" | "small" | "large";
-                    subtitle: string | null;
-                    title: string;
-                };
-                sections: {
-                    items: {
-                        id: string;
-                        imageSlot: string | null;
-                        subtitle: string | null;
-                        title: string;
-                    }[] | null;
-                    itemsVariable: string | null;
-                    multipleSelection: boolean;
-                    title: string;
-                }[];
-            } | {
-                imageSlot: string | null;
-                /** @enum {string} */
-                kind: "rich_link";
-                title: string;
-                url: string;
-                videoUrl: string | null;
-            } | {
-                event: {
-                    location: {
-                        latitude: number | null;
-                        longitude: number | null;
-                        radius: number | null;
-                        title: string | null;
-                    } | null;
-                    timezoneOffset: number | null;
-                    title: string | null;
-                };
-                /** @enum {string} */
-                kind: "time_picker";
-                receivedBubble: {
-                    imageSlot: string | null;
-                    /** @enum {string} */
-                    style: "icon" | "small" | "large";
-                    subtitle: string | null;
-                    title: string;
-                };
-                replyBubble: {
-                    imageSlot: string | null;
-                    /** @enum {string} */
-                    style: "icon" | "small" | "large";
-                    subtitle: string | null;
-                    title: string;
-                };
-                timeslots: {
-                    durationSeconds: number;
-                    id: string;
-                    startTime: string;
-                }[] | null;
-                timeslotsVariable: string | null;
-            } | {
-                isPrivate: boolean;
-                /** @enum {string} */
-                kind: "form";
-                pages: ({
-                    allowMultiple: boolean;
-                    id: string;
-                    items: {
-                        id: string;
-                        imageSlot: string | null;
-                        nextPageId: string | null;
-                        title: string;
-                        value: string;
-                    }[];
-                    nextPageId: string | null;
-                    /** @enum {string} */
-                    pageType: "select";
-                    submitForm: boolean;
-                    subtitle: string;
-                    title: string | null;
-                } | {
-                    defaultSelectedIndex: number | null;
-                    id: string;
-                    items: {
-                        id: string;
-                        title: string;
-                        value: string;
-                    }[];
-                    nextPageId: string | null;
-                    /** @enum {string} */
-                    pageType: "picker";
-                    pickerTitle: string | null;
-                    submitForm: boolean;
-                    subtitle: string;
-                    title: string | null;
-                } | {
-                    hintText: string | null;
-                    id: string;
-                    nextPageId: string | null;
-                    options: {
-                        dateFormat: string | null;
-                        labelText: string | null;
-                        maximumDate: string | null;
-                        minimumDate: string | null;
-                        startDate: string | null;
-                    };
-                    /** @enum {string} */
-                    pageType: "date_picker";
-                    submitForm: boolean;
-                    subtitle: string;
-                    title: string | null;
-                } | {
-                    hintText: string | null;
-                    id: string;
-                    nextPageId: string | null;
-                    options: {
-                        /** @enum {string} */
-                        inputType: "singleline" | "multiline";
-                        /** @enum {string|null} */
-                        keyboardType: "default" | "asciiCapable" | "numbersAndPunctuation" | "URL" | "numberPad" | "phonePad" | "namePhonePad" | "emailAddress" | "decimalPad" | "webSearch" | null;
-                        labelText: string | null;
-                        maximumCharacterCount: number | null;
-                        placeholder: string | null;
-                        prefixText: string | null;
-                        regex: string | null;
-                        required: boolean;
-                        /** @enum {string|null} */
-                        textContentType: "name" | "namePrefix" | "givenName" | "middleName" | "familyName" | "nameSuffix" | "nickname" | "jobTitle" | "organizationName" | "location" | "fullStreetAddress" | "streetAddressLine1" | "streetAddressLine2" | "addressCity" | "addressState" | "addressCityAndState" | "sublocality" | "countryName" | "postalCode" | "telephoneNumber" | "emailAddress" | "URL" | "creditCardNumber" | "username" | "password" | "newPassword" | "oneTimeCode" | null;
-                    };
-                    /** @enum {string} */
-                    pageType: "input";
-                    submitForm: boolean;
-                    subtitle: string;
-                    title: string | null;
-                })[];
-                receivedBubble: {
-                    imageSlot: string | null;
-                    /** @enum {string} */
-                    style: "icon" | "small" | "large";
-                    subtitle: string | null;
-                    title: string;
-                };
-                replyBubble: {
-                    imageSlot: string | null;
-                    /** @enum {string} */
-                    style: "icon" | "small" | "large";
-                    subtitle: string | null;
-                    title: string;
-                };
-                showSummary: boolean;
-                splash: {
-                    body: string | null;
-                    buttonTitle: string;
-                    header: string | null;
-                    imageSlot: string | null;
-                } | null;
-                startPageId: string | null;
-            } | {
-                appIconSlot: string | null;
-                appId: string;
-                appName: string;
-                extensionBundleId: string;
-                /** @enum {string} */
-                kind: "imessage_app";
-                receivedBubble: {
-                    imageSubtitle: string | null;
-                    imageTitle: string | null;
-                    secondarySubtitle: string | null;
-                    subtitle: string | null;
-                    tertiarySubtitle: string | null;
-                    title: string;
-                };
-                teamId: string;
-                url: string;
-                useLiveLayout: boolean;
-            } | {
-                /** @enum {string} */
-                kind: "app_clip_rich_link";
-                /** @description Two-character App Store region; null uses Apple’s default (US). */
-                storeRegion: string | null;
-                /** @description App Clip URL with optional template variables; must resolve to an absolute HTTPS URL. */
-                url: string;
-            } | {
-                /** @enum {string} */
-                kind: "authentication";
-                receivedBubble: {
-                    imageSlot: string | null;
-                    /** @enum {string} */
-                    style: "icon" | "small" | "large";
-                    subtitle: string | null;
-                    title: string;
-                };
-                redirectURI: string;
-                replyBubble: {
-                    imageSlot: string | null;
-                    /** @enum {string} */
-                    style: "icon" | "small" | "large";
-                    subtitle: string | null;
-                    title: string;
-                };
-                scope: string[];
-            };
-            /** @enum {string} */
-            mode: "native";
-            variables: {
-                /** @enum {string|null} */
-                itemSchema: "list_picker_item" | "timeslot" | null;
-                name: string;
-                required: boolean;
-                /** @enum {string} */
-                type: "text" | "url" | "datetime" | "collection";
-            }[];
-        };
+        RichTemplateDefinition: components["schemas"]["CanonicalRichTemplateDefinition"] | components["schemas"]["NativeRichTemplateDefinition"];
+        /** @description Stored canonical block or channel-native content with its template variables. */
+        RichTemplateDefinitionView: components["schemas"]["CanonicalRichTemplateDefinitionView"] | components["schemas"]["NativeRichTemplateDefinitionView"];
         /** @description Template definition, asset bindings, and readiness for each supported channel. */
         RichTemplateDetail: components["schemas"]["RichTemplateSummary"] & {
-            definition: components["schemas"]["RichTemplateDefinition"];
+            definition: components["schemas"]["RichTemplateDefinitionView"];
             /** @description Readiness for each supported channel. */
             readiness: components["schemas"]["RichChannelReadiness"][];
             /** @description Image slots and their bound library assets. */
@@ -2980,12 +3090,9 @@ export interface components {
         };
         /** @description Page of template summaries, newest first. */
         RichTemplateList: {
-            /**
-             * Format: uuid
-             * @description Pass as `before` to fetch the next page. Null when this is the last page.
-             */
+            items: components["schemas"]["RichTemplateSummary"][];
+            /** @description Pass as `cursor` to read the next page; null on the last page. */
             nextCursor: string | null;
-            templates: components["schemas"]["RichTemplateSummary"][];
         };
         /** @description Template identity, authoring mode, lifecycle status, and timestamps. */
         RichTemplateSummary: {
@@ -3057,7 +3164,7 @@ export interface components {
             conversationId: string;
             /**
              * Format: uuid
-             * @description Per-conversation idempotency key; reuse it with identical request bytes.
+             * @description Your ID for this message, returned as the message `externalId`. Reusing it in the same conversation with identical request bytes replays the original result.
              */
             requestMessageId: string;
             /** @description Printable ASCII authentication state returned with the customer’s response. */
@@ -3085,7 +3192,7 @@ export interface components {
             conversationId: string;
             /**
              * Format: uuid
-             * @description Per-conversation idempotency key; reuse it with identical request bytes.
+             * @description Your ID for this message, returned as the message `externalId`. Reusing it in the same conversation with identical request bytes replays the original result.
              */
             requestMessageId: string;
         };
@@ -3095,7 +3202,7 @@ export interface components {
             conversationId: string;
             /**
              * Format: uuid
-             * @description Per-conversation idempotency key; reuse it with identical request bytes.
+             * @description Your ID for this message, returned as the message `externalId`. Reusing it in the same conversation with identical request bytes replays the original result.
              */
             requestMessageId: string;
             /** Format: uuid */
@@ -3111,14 +3218,14 @@ export interface components {
         };
         /** @description Send a free-form text message, attachments, or both. */
         SendTextMessageBody: {
-            /** @description Uploaded media asset IDs returned by upload. */
-            attachmentIds?: string[];
-            body: string;
+            body?: string;
             /** Format: uuid */
             conversationId: string;
+            /** @description IDs of uploaded media assets, as returned by media upload. */
+            mediaAssetIds?: string[];
             /**
              * Format: uuid
-             * @description Per-conversation idempotency key; reuse it with identical request bytes.
+             * @description Your ID for this message, returned as the message `externalId`. Reusing it in the same conversation with identical request bytes replays the original result.
              */
             requestMessageId: string;
             /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
@@ -3129,34 +3236,16 @@ export interface components {
              */
             type: "text";
         } | {
-            body?: unknown;
+            body: unknown;
         } | {
-            attachmentIds: unknown;
+            mediaAssetIds: unknown;
         };
-        /** @description The connected TikTok channel, or `null` if none is connected. */
-        TikTokChannel: {
-            /** @description Human-readable display name of the connected TikTok account. */
-            displayName: string;
-            /** @description The platform's external identifier for the connected account. */
-            externalId: string;
-            /** @description Identifier of the connected organization channel. */
-            id: string;
-            /** @description Whether the channel is currently active. */
-            isActive: boolean;
-            /**
-             * @description Channel platform.
-             * @enum {string}
-             */
-            platform: "tiktok";
-        } | null;
-        /** @description TikTok connection status. */
-        TikTokChannelStatus: {
-            /**
-             * @description Connection status; null before setup, or `pending_oauth` while awaiting authorization.
-             * @enum {string|null}
-             */
-            authStatus: "pending_oauth" | "connected" | "expired" | "disconnected" | null;
-            channel: components["schemas"]["TikTokChannel"];
+        /** @description Typing indicator state for a conversation. */
+        SendTypingBody: {
+            /** Format: uuid */
+            conversationId: string;
+            /** @enum {string} */
+            state: "start" | "end";
         };
         /** @description Update supplied fields only. At least one field is required. */
         UpdateConversationBody: {
@@ -3173,19 +3262,35 @@ export interface components {
             /** @enum {string} */
             status?: "bot" | "agent" | "closed";
         };
+        /** @description Asset metadata and PNG image file. */
+        UploadRichAssetBody: {
+            /**
+             * @description Channel for this asset.
+             * @enum {string}
+             */
+            channel: "amb";
+            /** @description Library display name. */
+            displayName: string;
+            /**
+             * Format: binary
+             * @description PNG file: up to 200,000 bytes for `rich_image_200`, or 11,517 bytes for `rich_icon_15`.
+             */
+            file: string;
+            /**
+             * @description Size class: `rich_image_200` allows 200,000 bytes; `rich_icon_15` allows 11,517 bytes.
+             * @enum {string}
+             */
+            usage: "rich_image_200" | "rich_icon_15";
+        };
         /** @description Fields shared by webhook events. */
         WebhookEventBase: {
-            /** Format: uuid */
-            eventId: string;
             /** Format: uuid */
             organizationId: string;
             /** @enum {number} */
             v: 0;
         };
-        /** @description A customer message, with sensitive content redacted according to access. */
-        WebhookInboundMessage: components["schemas"]["WebhookInboundMessageVisible"] | components["schemas"]["WebhookInboundMessageRedacted"];
-        /** @description Fields shared by inbound messages. */
-        WebhookInboundMessageBase: {
+        /** @description A customer message. */
+        WebhookInboundMessage: {
             actor: {
                 /** @enum {string} */
                 type: "customer";
@@ -3206,6 +3311,8 @@ export interface components {
             }[];
             /** @enum {string} */
             channel: "amb";
+            /** @description Uses the same format as message content in conversation history. */
+            content: components["schemas"]["InboundMessageContent"] | null;
             /**
              * Format: date-time
              * @description Message creation time recorded by the API; unchanged across webhook retries and replay.
@@ -3214,76 +3321,10 @@ export interface components {
             externalId: string;
             /** Format: uuid */
             id: string;
+            /** @description True when a form response marked `private: true` is hidden because the integration lacks `ViewSensitiveResponses`. When true, `content` is null and attachment details and links remain available. */
+            redacted: boolean;
         };
-        /** @description Customer message with hidden content and visible attachment metadata. */
-        WebhookInboundMessageRedacted: {
-            actor: {
-                /** @enum {string} */
-                type: "customer";
-            };
-            attachments: {
-                /** Format: uri */
-                accessUrl: string | null;
-                /** Format: date-time */
-                accessUrlExpiresAt: string | null;
-                /** Format: uuid */
-                id: string;
-                mimeType: string | null;
-                originalFileName: string | null;
-                sizeBytes: number | null;
-                sortOrder: number;
-                /** @enum {string} */
-                status: "pending" | "ready" | "failed";
-            }[];
-            /** @enum {string} */
-            channel: "amb";
-            content: null;
-            /**
-             * Format: date-time
-             * @description Message creation time recorded by the API; unchanged across webhook retries and replay.
-             */
-            createdAt: string;
-            externalId: string;
-            /** Format: uuid */
-            id: string;
-            /** @enum {boolean} */
-            redacted: true;
-        } & WithRequired<components["schemas"]["WebhookInboundMessageBase"], "id" | "channel" | "externalId" | "createdAt" | "attachments" | "actor">;
-        /** @description Customer message with visible content. */
-        WebhookInboundMessageVisible: {
-            actor: {
-                /** @enum {string} */
-                type: "customer";
-            };
-            attachments: {
-                /** Format: uri */
-                accessUrl: string | null;
-                /** Format: date-time */
-                accessUrlExpiresAt: string | null;
-                /** Format: uuid */
-                id: string;
-                mimeType: string | null;
-                originalFileName: string | null;
-                sizeBytes: number | null;
-                sortOrder: number;
-                /** @enum {string} */
-                status: "pending" | "ready" | "failed";
-            }[];
-            /** @enum {string} */
-            channel: "amb";
-            content: components["schemas"]["InboundMessageContent"];
-            /**
-             * Format: date-time
-             * @description Message creation time recorded by the API; unchanged across webhook retries and replay.
-             */
-            createdAt: string;
-            externalId: string;
-            /** Format: uuid */
-            id: string;
-            /** @enum {boolean} */
-            redacted: false;
-        } & WithRequired<components["schemas"]["WebhookInboundMessageBase"], "id" | "channel" | "externalId" | "createdAt" | "attachments" | "actor">;
-        /** @description A customer message and its conversation details, with sensitive content redacted according to access. */
+        /** @description A customer message and its conversation details. */
         WebhookMessageReceivedEvent: {
             /** @description Reported conversation capabilities; null when unknown, or an empty array when none are reported. */
             capabilityList: ("QUICK" | "LIST" | "TIME" | "AUTH" | "AUTH2" | "FORM")[] | null;
@@ -3291,8 +3332,6 @@ export interface components {
             channelAddress: string;
             /** Format: uuid */
             conversationId: string;
-            /** Format: uuid */
-            eventId: string;
             /** @description Latest conversation group; null when unknown. */
             groupId: string | null;
             /** @description Latest conversation intent; null when unknown. */
@@ -3306,13 +3345,11 @@ export interface components {
             type: "message.received";
             /** @enum {number} */
             v: 0;
-        } & WithRequired<components["schemas"]["WebhookEventBase"], "eventId" | "v" | "organizationId">;
+        } & WithRequired<components["schemas"]["WebhookEventBase"], "v" | "organizationId">;
         /** @description Updated invitation status and its conversation ID, when available. */
         WebhookMessagingInvitationUpdatedEvent: {
             /** Format: uuid */
             conversationId: string | null;
-            /** Format: uuid */
-            eventId: string;
             messagingInvitation: {
                 callerReference: string | null;
                 /** @enum {string} */
@@ -3325,10 +3362,8 @@ export interface components {
                 occurredAt: string;
                 /** @enum {string} */
                 purpose: "connect";
-                /** @enum {string|null} */
-                reasonCode: "recipient_unavailable" | "provider_rejected" | "provider_error" | "transport_error" | null;
                 /** @enum {string} */
-                status: "submitting" | "submitted" | "provider_rejected" | "error" | "accepted" | "declined";
+                status: "submitted" | "accepted" | "declined";
                 transition: {
                     /** Format: uuid */
                     id: string;
@@ -3342,27 +3377,29 @@ export interface components {
             type: "messaging_invitation.updated";
             /** @enum {number} */
             v: 0;
-        } & WithRequired<components["schemas"]["WebhookEventBase"], "eventId" | "v" | "organizationId">;
+        } & WithRequired<components["schemas"]["WebhookEventBase"], "v" | "organizationId">;
     };
     responses: never;
     parameters: never;
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description Identifier the API assigns to this request; include it when reporting a problem. */
+        "X-Request-ID": string;
+    };
     pathItems: never;
 }
-export type SchemaActorGrant = components['schemas']['ActorGrant'];
-export type SchemaAdminOrganizationChannel = components['schemas']['AdminOrganizationChannel'];
-export type SchemaAdminOrganizationChannelList = components['schemas']['AdminOrganizationChannelList'];
 export type SchemaApiError = components['schemas']['ApiError'];
+export type SchemaCanonicalRichTemplateDefinition = components['schemas']['CanonicalRichTemplateDefinition'];
+export type SchemaCanonicalRichTemplateDefinitionView = components['schemas']['CanonicalRichTemplateDefinitionView'];
 export type SchemaChannel = components['schemas']['Channel'];
 export type SchemaChannelList = components['schemas']['ChannelList'];
 export type SchemaConversation = components['schemas']['Conversation'];
-export type SchemaConversationDetail = components['schemas']['ConversationDetail'];
 export type SchemaConversationList = components['schemas']['ConversationList'];
 export type SchemaConversationMessage = components['schemas']['ConversationMessage'];
 export type SchemaConversationMessageAttachment = components['schemas']['ConversationMessageAttachment'];
+export type SchemaConversationMessageList = components['schemas']['ConversationMessageList'];
 export type SchemaCreateMessagingInvitationBody = components['schemas']['CreateMessagingInvitationBody'];
-export type SchemaDeleteResult = components['schemas']['DeleteResult'];
+export type SchemaInboundConversationMessage = components['schemas']['InboundConversationMessage'];
 export type SchemaInboundMessageContent = components['schemas']['InboundMessageContent'];
 export type SchemaInboundMessageContentAmbAuthenticationResponse = components['schemas']['InboundMessageContentAmbAuthenticationResponse'];
 export type SchemaInboundMessageContentAmbFormResponse = components['schemas']['InboundMessageContentAmbFormResponse'];
@@ -3375,13 +3412,16 @@ export type SchemaInboundMessageContentAmbTimePickerResponse = components['schem
 export type SchemaInboundMessageContentAmbUnrecognizedInteractiveResponse = components['schemas']['InboundMessageContentAmbUnrecognizedInteractiveResponse'];
 export type SchemaInboundMessageContentOptOut = components['schemas']['InboundMessageContentOptOut'];
 export type SchemaInboundMessageContentText = components['schemas']['InboundMessageContentText'];
-export type SchemaIntegrationTokenResult = components['schemas']['IntegrationTokenResult'];
 export type SchemaMediaAccessUrlResult = components['schemas']['MediaAccessUrlResult'];
 export type SchemaMediaUploadResult = components['schemas']['MediaUploadResult'];
 export type SchemaMessagingInvitation = components['schemas']['MessagingInvitation'];
 export type SchemaMessagingInvitationCreateResult = components['schemas']['MessagingInvitationCreateResult'];
 export type SchemaMessagingInvitationList = components['schemas']['MessagingInvitationList'];
+export type SchemaNativeRichTemplateDefinition = components['schemas']['NativeRichTemplateDefinition'];
+export type SchemaNativeRichTemplateDefinitionView = components['schemas']['NativeRichTemplateDefinitionView'];
+export type SchemaOrganizationAccess = components['schemas']['OrganizationAccess'];
 export type SchemaOrganizationSettings = components['schemas']['OrganizationSettings'];
+export type SchemaOutboundConversationMessage = components['schemas']['OutboundConversationMessage'];
 export type SchemaOutboundMessageContent = components['schemas']['OutboundMessageContent'];
 export type SchemaOutboundMessageContentAmbAuthentication = components['schemas']['OutboundMessageContentAmbAuthentication'];
 export type SchemaOutboundMessageContentAmbForm = components['schemas']['OutboundMessageContentAmbForm'];
@@ -3408,6 +3448,7 @@ export type SchemaRichAssetList = components['schemas']['RichAssetList'];
 export type SchemaRichChannelReadiness = components['schemas']['RichChannelReadiness'];
 export type SchemaRichReason = components['schemas']['RichReason'];
 export type SchemaRichTemplateDefinition = components['schemas']['RichTemplateDefinition'];
+export type SchemaRichTemplateDefinitionView = components['schemas']['RichTemplateDefinitionView'];
 export type SchemaRichTemplateDetail = components['schemas']['RichTemplateDetail'];
 export type SchemaRichTemplateList = components['schemas']['RichTemplateList'];
 export type SchemaRichTemplateSummary = components['schemas']['RichTemplateSummary'];
@@ -3418,143 +3459,71 @@ export type SchemaSendMessageResult = components['schemas']['SendMessageResult']
 export type SchemaSendRawMessageBody = components['schemas']['SendRawMessageBody'];
 export type SchemaSendTemplateMessageBody = components['schemas']['SendTemplateMessageBody'];
 export type SchemaSendTextMessageBody = components['schemas']['SendTextMessageBody'];
-export type SchemaTikTokChannel = components['schemas']['TikTokChannel'];
-export type SchemaTikTokChannelStatus = components['schemas']['TikTokChannelStatus'];
+export type SchemaSendTypingBody = components['schemas']['SendTypingBody'];
 export type SchemaUpdateConversationBody = components['schemas']['UpdateConversationBody'];
+export type SchemaUploadRichAssetBody = components['schemas']['UploadRichAssetBody'];
 export type SchemaWebhookEventBase = components['schemas']['WebhookEventBase'];
 export type SchemaWebhookInboundMessage = components['schemas']['WebhookInboundMessage'];
-export type SchemaWebhookInboundMessageBase = components['schemas']['WebhookInboundMessageBase'];
-export type SchemaWebhookInboundMessageRedacted = components['schemas']['WebhookInboundMessageRedacted'];
-export type SchemaWebhookInboundMessageVisible = components['schemas']['WebhookInboundMessageVisible'];
 export type SchemaWebhookMessageReceivedEvent = components['schemas']['WebhookMessageReceivedEvent'];
 export type SchemaWebhookMessagingInvitationUpdatedEvent = components['schemas']['WebhookMessagingInvitationUpdatedEvent'];
+export type HeaderXRequestId = components['headers']['X-Request-ID'];
 export type $defs = Record<string, never>;
 export interface operations {
-    listAdminOrganizationChannels: {
-        parameters: {
-            query?: {
-                /** @description Maximum items to return; defaults to 25. */
-                count?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The organization’s connected messaging channels. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example [
-                     *       {
-                     *         "id": "018f1a2b-0000-7000-8000-0000000000c1",
-                     *         "platform": "amb",
-                     *         "displayName": "Acme Dental — AMB",
-                     *         "externalId": "amb-acct-7f3c9a21",
-                     *         "isActive": true
-                     *       }
-                     *     ]
-                     */
-                    "application/json": components["schemas"]["AdminOrganizationChannelList"];
-                };
-            };
-            /** @description Invalid request parameters or body. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Missing or invalid authentication credentials. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    getAdminOrganizationTikTokStatus: {
+    getOrganizationAccess: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description TikTok connection status. */
+            /** @description Access in the organization. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "channel": {
-                     *         "id": "018f1a2b-0000-7000-8000-0000000000c1",
-                     *         "platform": "tiktok",
-                     *         "displayName": "Acme Co. TikTok",
-                     *         "externalId": "tiktok-open-id-abc123",
-                     *         "isActive": true
-                     *       },
-                     *       "authStatus": "connected"
+                     *       "tier": "member",
+                     *       "permissionKeys": [
+                     *         "ViewConversations",
+                     *         "SendMessages"
+                     *       ]
                      *     }
                      */
-                    "application/json": components["schemas"]["TikTokChannelStatus"];
+                    "application/json": components["schemas"]["OrganizationAccess"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
-            401: {
+            /** @description The `x-organization-id` header is missing or invalid. */
+            400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Missing or invalid authentication credentials. */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The credential does not have access to the organization named by `x-organization-id`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3566,6 +3535,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3577,6 +3547,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3588,7 +3559,10 @@ export interface operations {
     getAdminOrganizationSettings: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3597,15 +3571,27 @@ export interface operations {
             /** @description The current organization settings. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationSettings"];
                 };
             };
+            /** @description The `x-organization-id` header is missing or invalid. */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3615,6 +3601,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3624,6 +3611,7 @@ export interface operations {
             /** @description Organization not found. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3635,6 +3623,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3646,6 +3635,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3657,16 +3647,19 @@ export interface operations {
     listAdminRichTemplates: {
         parameters: {
             query?: {
-                /** @description Pass the previous `nextCursor`, or omit for the first page. */
-                before?: string;
-                /** @description Page size; defaults to 25. */
-                count?: number;
+                /** @description Opaque cursor from the previous response’s `nextCursor`; omit for the first page. */
+                cursor?: string;
+                /** @description Page size, up to 100; defaults to 25. */
+                limit?: number;
                 /** @description Filter by lifecycle status. */
                 status?: "draft" | "published" | "archived";
                 /** @description Filter by authored template type. */
                 templateType?: "text" | "quick_reply" | "list_picker" | "rich_link" | "time_picker" | "form" | "imessage_app" | "app_clip_rich_link" | "authentication";
             };
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3675,12 +3668,13 @@ export interface operations {
             /** @description Page of template summaries, newest first. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "templates": [
+                     *       "items": [
                      *         {
                      *           "id": "0190f3f0-0000-7000-8000-000000000030",
                      *           "name": "Service picker",
@@ -3693,15 +3687,16 @@ export interface operations {
                      *           "updatedAt": "2026-09-08T12:05:00.000Z"
                      *         }
                      *       ],
-                     *       "nextCursor": "0190f3f0-0000-7000-8000-000000000030"
+                     *       "nextCursor": "WyIwMTkwZjNmMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMzciXQ"
                      *     }
                      */
                     "application/json": components["schemas"]["RichTemplateList"];
                 };
             };
-            /** @description Invalid request parameters or body. */
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3711,6 +3706,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3720,6 +3716,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3731,6 +3728,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3742,6 +3740,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3753,7 +3752,10 @@ export interface operations {
     createAdminRichTemplate: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3819,6 +3821,7 @@ export interface operations {
             /** @description The created draft template. */
             201: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3898,6 +3901,7 @@ export interface operations {
             /** @description Invalid input or template definition; `reasons` identifies definition problems. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3907,6 +3911,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3916,6 +3921,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3925,6 +3931,17 @@ export interface operations {
             /** @description A template with this name already exists in the organization. */
             409: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request body exceeds the size limit of 1,048,576 bytes. */
+            413: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3936,6 +3953,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3947,6 +3965,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -3958,9 +3977,12 @@ export interface operations {
     getAdminRichTemplate: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path: {
-                /** @description Template UUID; unknown or malformed IDs return 404. */
+                /** @description Template UUID; malformed values return 400 and unknown IDs return 404. */
                 templateId: string;
             };
             cookie?: never;
@@ -3970,6 +3992,7 @@ export interface operations {
             /** @description The template detail. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4046,9 +4069,10 @@ export interface operations {
                     "application/json": components["schemas"]["RichTemplateDetail"];
                 };
             };
-            /** @description Invalid request parameters or body. */
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4058,6 +4082,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4067,6 +4092,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4076,6 +4102,7 @@ export interface operations {
             /** @description Template not found for this organization. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4087,6 +4114,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4098,6 +4126,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4109,9 +4138,12 @@ export interface operations {
     updateAdminRichTemplate: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path: {
-                /** @description Template UUID; unknown or malformed IDs return 404. */
+                /** @description Template UUID; malformed values return 400 and unknown IDs return 404. */
                 templateId: string;
             };
             cookie?: never;
@@ -4178,6 +4210,7 @@ export interface operations {
             /** @description The updated template. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4257,6 +4290,7 @@ export interface operations {
             /** @description Invalid input or definition; `reasons` identifies definition problems. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4266,6 +4300,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4275,6 +4310,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4284,6 +4320,7 @@ export interface operations {
             /** @description Template not found for this organization. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4293,6 +4330,17 @@ export interface operations {
             /** @description Duplicate name, or the template is archived. */
             409: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request body exceeds the size limit of 1,048,576 bytes. */
+            413: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4304,6 +4352,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4315,6 +4364,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4326,9 +4376,12 @@ export interface operations {
     deleteAdminRichTemplate: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path: {
-                /** @description Template UUID; unknown or malformed IDs return 404. */
+                /** @description Template UUID; malformed values return 400 and unknown IDs return 404. */
                 templateId: string;
             };
             cookie?: never;
@@ -4336,17 +4389,17 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The draft was deleted. */
-            200: {
+            204: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["DeleteResult"];
-                };
+                content?: never;
             };
-            /** @description Invalid request parameters or body. */
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4356,6 +4409,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4365,6 +4419,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4374,6 +4429,7 @@ export interface operations {
             /** @description Template not found for this organization. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4383,6 +4439,7 @@ export interface operations {
             /** @description Only never-published drafts can be deleted. */
             409: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4394,6 +4451,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4405,6 +4463,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4416,9 +4475,12 @@ export interface operations {
     archiveAdminRichTemplate: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path: {
-                /** @description Template UUID; unknown or malformed IDs return 404. */
+                /** @description Template UUID; malformed values return 400 and unknown IDs return 404. */
                 templateId: string;
             };
             cookie?: never;
@@ -4428,6 +4490,7 @@ export interface operations {
             /** @description The archived template. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4437,6 +4500,7 @@ export interface operations {
             /** @description Draft templates must be deleted; `reasons` identifies other problems. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4446,6 +4510,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4455,6 +4520,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4464,6 +4530,7 @@ export interface operations {
             /** @description Template not found for this organization. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4475,6 +4542,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4486,6 +4554,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4497,9 +4566,12 @@ export interface operations {
     publishAdminRichTemplate: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path: {
-                /** @description Template UUID; unknown or malformed IDs return 404. */
+                /** @description Template UUID; malformed values return 400 and unknown IDs return 404. */
                 templateId: string;
             };
             cookie?: never;
@@ -4509,6 +4581,7 @@ export interface operations {
             /** @description The published template. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4518,6 +4591,7 @@ export interface operations {
             /** @description Template validation failed. Structured reasons identify the problems. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4527,6 +4601,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4536,6 +4611,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4545,6 +4621,7 @@ export interface operations {
             /** @description Template not found for this organization. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4554,6 +4631,7 @@ export interface operations {
             /** @description Archived templates cannot be published. */
             409: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4565,6 +4643,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4576,6 +4655,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4587,16 +4667,19 @@ export interface operations {
     listAdminRichAssets: {
         parameters: {
             query?: {
-                /** @description Pass the previous `nextCursor`, or omit for the first page. */
-                before?: string;
                 /** @description Only assets uploaded for this channel. */
                 channel?: "amb";
-                /** @description Page size; defaults to 25. */
-                count?: number;
+                /** @description Opaque cursor from the previous response’s `nextCursor`; omit for the first page. */
+                cursor?: string;
+                /** @description Page size, up to 100; defaults to 25. */
+                limit?: number;
                 /** @description Filter by asset size class. */
                 usage?: "rich_image_200" | "rich_icon_15";
             };
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -4605,12 +4688,13 @@ export interface operations {
             /** @description Page of library assets, newest first. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "assets": [
+                     *       "items": [
                      *         {
                      *           "id": "0190f3f0-0000-7000-8000-000000000031",
                      *           "channel": "amb",
@@ -4638,15 +4722,16 @@ export interface operations {
                      *           "accessUrlExpiresAt": "2026-09-15T11:50:00.000Z"
                      *         }
                      *       ],
-                     *       "nextCursor": "0190f3f0-0000-7000-8000-000000000032"
+                     *       "nextCursor": "WyIwMTkwZjNmMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAwMzciXQ"
                      *     }
                      */
                     "application/json": components["schemas"]["RichAssetList"];
                 };
             };
-            /** @description Invalid request parameters or body. */
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4656,6 +4741,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4665,6 +4751,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4676,6 +4763,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4687,6 +4775,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4698,7 +4787,10 @@ export interface operations {
     uploadAdminRichAsset: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -4713,31 +4805,14 @@ export interface operations {
                  *       "file": "(binary PNG bytes)"
                  *     }
                  */
-                "multipart/form-data": {
-                    /**
-                     * @description Channel for this asset.
-                     * @enum {string}
-                     */
-                    channel: "amb";
-                    /** @description Library display name. */
-                    displayName: string;
-                    /**
-                     * Format: binary
-                     * @description PNG file: up to 200,000 bytes for `rich_image_200`, or 11,517 bytes for `rich_icon_15`.
-                     */
-                    file: string;
-                    /**
-                     * @description Size class: `rich_image_200` allows 200,000 bytes; `rich_icon_15` allows 11,517 bytes.
-                     * @enum {string}
-                     */
-                    usage: "rich_image_200" | "rich_icon_15";
-                };
+                "multipart/form-data": components["schemas"]["UploadRichAssetBody"];
             };
         };
         responses: {
             /** @description The created library asset. */
             201: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4759,9 +4834,10 @@ export interface operations {
                     "application/json": components["schemas"]["RichAssetItem"];
                 };
             };
-            /** @description Invalid fields, PNG image, or declared MIME type. */
+            /** @description Malformed multipart body, unknown, duplicate, or incorrectly typed parts, missing or invalid fields, or invalid PNG image or declared MIME type. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4771,6 +4847,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4780,15 +4857,17 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description PNG exceeds the selected size-class limit. */
+            /** @description The multipart body allows 462144 bytes. Exceeding the combined file limit returns `Upload exceeds the 200000-byte limit`. The PNG must also fit the selected size class. */
             413: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4800,6 +4879,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4811,6 +4891,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4822,9 +4903,12 @@ export interface operations {
     deleteAdminRichAsset: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path: {
-                /** @description Asset UUID; unknown or malformed IDs return 404. */
+                /** @description Asset UUID; malformed values return 400 and unknown IDs return 404. */
                 assetId: string;
             };
             cookie?: never;
@@ -4832,17 +4916,17 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The asset was deleted. */
-            200: {
+            204: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["DeleteResult"];
-                };
+                content?: never;
             };
-            /** @description Invalid request parameters or body. */
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4852,6 +4936,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4861,6 +4946,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4870,6 +4956,7 @@ export interface operations {
             /** @description Asset not found for this organization. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4879,6 +4966,7 @@ export interface operations {
             /** @description The asset is in use. */
             409: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4890,6 +4978,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4901,46 +4990,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    exchangeIntegrationToken: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description An access token scoped to the integration’s organization. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntegrationTokenResult"];
-                };
-            };
-            /** @description API key is missing or invalid, or its integration or organization is inactive. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4952,7 +5002,10 @@ export interface operations {
     listChannels: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -4961,21 +5014,17 @@ export interface operations {
             /** @description The active channels for the authenticated organization. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     /**
                      * @example {
-                     *       "channels": [
+                     *       "items": [
                      *         {
                      *           "id": "018f1a2b-0000-7000-8000-000000000001",
                      *           "platform": "amb",
                      *           "externalId": "urn:mbid:AQAAY..."
-                     *         },
-                     *         {
-                     *           "id": "018f1a2b-0000-7000-8000-000000000002",
-                     *           "platform": "tiktok",
-                     *           "externalId": "7300000000000000000"
                      *         }
                      *       ]
                      *     }
@@ -4983,9 +5032,20 @@ export interface operations {
                     "application/json": components["schemas"]["ChannelList"];
                 };
             };
+            /** @description The `x-organization-id` header is missing or invalid. */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4995,6 +5055,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5006,6 +5067,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5017,6 +5079,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5028,16 +5091,19 @@ export interface operations {
     listConversations: {
         parameters: {
             query?: {
-                /** @description Page size; defaults to 25. */
-                count?: number;
-                /** @description Cursor from the previous response’s `nextCursor`. */
+                /** @description Opaque cursor from the previous response’s `nextCursor`; omit for the first page. */
                 cursor?: string;
+                /** @description Page size, up to 100; defaults to 25. */
+                limit?: number;
                 /** @description Filter by customer opt-out independently of handling status. Omit to include both. */
-                optedOut?: "true" | "false";
+                optedOut?: boolean;
                 /** @description Filter by handling status; omit to include all statuses. */
                 status?: "bot" | "agent_requested" | "agent" | "closed";
             };
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -5046,15 +5112,17 @@ export interface operations {
             /** @description A cursor-paginated page of conversation summaries. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationList"];
                 };
             };
-            /** @description Invalid request parameters or body. */
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5064,6 +5132,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5073,6 +5142,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5084,6 +5154,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5095,6 +5166,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5105,33 +5177,33 @@ export interface operations {
     };
     getConversation: {
         parameters: {
-            query?: {
-                /** @description Return messages older than this message ID; omit for the newest page. */
-                before?: string;
-                /** @description Messages per page; defaults to 25. */
-                count?: number;
+            query?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
             };
-            header?: never;
             path: {
-                /** @description Conversation UUID; unknown or malformed IDs return 404. */
+                /** @description Conversation UUID; malformed values return 400 and unknown IDs return 404. */
                 conversationId: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The conversation and its message window. */
+            /** @description The requested conversation. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConversationDetail"];
+                    "application/json": components["schemas"]["Conversation"];
                 };
             };
-            /** @description Invalid request parameters or body. */
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5141,6 +5213,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5150,6 +5223,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5159,6 +5233,7 @@ export interface operations {
             /** @description Conversation not found for this organization. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5170,6 +5245,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5181,6 +5257,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5192,9 +5269,12 @@ export interface operations {
     updateConversation: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path: {
-                /** @description Conversation UUID; unknown or malformed IDs return 404. */
+                /** @description Conversation UUID; malformed values return 400 and unknown IDs return 404. */
                 conversationId: string;
             };
             cookie?: never;
@@ -5209,13 +5289,15 @@ export interface operations {
             /** @description Conversation updated. */
             204: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invalid request parameters or body. */
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5225,6 +5307,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5234,6 +5317,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5243,6 +5327,17 @@ export interface operations {
             /** @description Conversation not found for this organization. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Request body exceeds the size limit of 1,048,576 bytes. */
+            413: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5254,6 +5349,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5265,6 +5361,103 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listConversationMessages: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from the previous response’s `nextCursor`; omit for the first page. */
+                cursor?: string;
+                /** @description Page size, up to 100; defaults to 25. */
+                limit?: number;
+            };
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
+            path: {
+                /** @description Conversation UUID; malformed values return 400 and unknown IDs return 404. */
+                conversationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A cursor-paginated page of messages, newest first. */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationMessageList"];
+                };
+            };
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or invalid authentication credentials. */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conversation not found for this organization. */
+            404: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5276,9 +5469,12 @@ export interface operations {
     requestConversationAgent: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path: {
-                /** @description Conversation UUID; unknown or malformed IDs return 404. */
+                /** @description Conversation UUID; malformed values return 400 and unknown IDs return 404. */
                 conversationId: string;
             };
             cookie?: never;
@@ -5288,13 +5484,15 @@ export interface operations {
             /** @description Agent requested. */
             204: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Invalid request parameters or body. */
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5304,6 +5502,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5313,6 +5512,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5322,6 +5522,7 @@ export interface operations {
             /** @description Conversation not found for this organization. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5333,6 +5534,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5344,6 +5546,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5355,9 +5558,12 @@ export interface operations {
     getMediaAttachmentAccessUrl: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path: {
-                /** @description Stored message attachment UUID from `messages[].attachments[].id`, distinct from an upload’s `mediaAssetId`; unknown, malformed, or foreign IDs return 404. */
+                /** @description Stored message attachment UUID from a message’s `attachments[].id`, distinct from an upload’s `mediaAssetId`; malformed values return 400, and unknown or foreign IDs return 404. */
                 attachmentId: string;
             };
             cookie?: never;
@@ -5367,6 +5573,7 @@ export interface operations {
             /** @description URL for a ready attachment. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5380,9 +5587,10 @@ export interface operations {
                     "application/json": components["schemas"]["MediaAccessUrlResult"];
                 };
             };
-            /** @description Invalid request parameters or body. */
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5392,6 +5600,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5401,6 +5610,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5410,6 +5620,7 @@ export interface operations {
             /** @description Attachment not found for this organization. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5419,6 +5630,7 @@ export interface operations {
             /** @description Attachment is not ready to read. */
             409: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5430,6 +5642,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5439,6 +5652,7 @@ export interface operations {
             /** @description Could not generate an attachment URL. */
             500: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5450,6 +5664,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5460,21 +5675,18 @@ export interface operations {
     };
     uploadMediaAsset: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description Download filename, percent-encoded as UTF-8; sanitized and shortened if needed, then rejected if empty, `.` or `..`. */
+                filename: string;
+            };
             header: {
-                /** @description Declared body size in bytes; blank means unspecified. The body limit applies even when this header is omitted. */
-                "content-length"?: number;
-                /** @description Media MIME type; blank or omitted means unspecified. */
-                "content-type"?: string;
-                /** @description Download filename; sanitized and shortened if needed, then rejected if empty, `.` or `..`. */
-                "x-original-filename": string;
-                /** @description Optional target messaging channel. */
-                "x-target-channel"?: "amb";
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
             };
             path?: never;
             cookie?: never;
         };
-        /** @description Raw media bytes; set `content-type` to the MIME type or `application/octet-stream` when unknown. */
+        /** @description Raw media bytes; set `Content-Type` to the MIME type or `application/octet-stream` when unknown. */
         requestBody: {
             content: {
                 "*/*": string;
@@ -5484,6 +5696,7 @@ export interface operations {
             /** @description Media asset uploaded. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5495,9 +5708,10 @@ export interface operations {
                     "application/json": components["schemas"]["MediaUploadResult"];
                 };
             };
-            /** @description Invalid metadata, oversized body, or unsupported target channel. */
+            /** @description Invalid filename or `Content-Length`. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5507,6 +5721,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5516,6 +5731,17 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The media exceeds 104,857,600 bytes. */
+            413: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5527,6 +5753,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5536,6 +5763,7 @@ export interface operations {
             /** @description Media upload failed. */
             500: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5547,6 +5775,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5558,14 +5787,17 @@ export interface operations {
     listMessagingInvitations: {
         parameters: {
             query?: {
-                /** @description Invitations per page; defaults to 25. */
-                count?: number;
-                /** @description Pagination cursor from `nextCursor` in the previous response. */
+                /** @description Opaque cursor from the previous response’s `nextCursor`; omit for the first page. */
                 cursor?: string;
+                /** @description Page size, up to 100; defaults to 25. */
+                limit?: number;
                 /** @description Filter by invitation status. */
-                status?: "submitting" | "submitted" | "provider_rejected" | "error" | "accepted" | "declined";
+                status?: "submitted" | "accepted" | "declined";
             };
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -5574,15 +5806,17 @@ export interface operations {
             /** @description Organization’s invitations, newest first. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["MessagingInvitationList"];
                 };
             };
-            /** @description Invalid request parameters or body. */
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5592,6 +5826,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5601,6 +5836,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5612,6 +5848,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5623,6 +5860,98 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getMessagingInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
+            path: {
+                /** @description Invitation UUID; malformed values return 400 and unknown IDs return 404. */
+                messagingInvitationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The requested messaging invitation. */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagingInvitation"];
+                };
+            };
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Missing or invalid authentication credentials. */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Invitation not found for this organization. */
+            404: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5634,7 +5963,10 @@ export interface operations {
     createMessagingInvitation: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -5647,6 +5979,7 @@ export interface operations {
             /** @description Apple accepted the invitation, or a successful request was replayed. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5656,6 +5989,7 @@ export interface operations {
             /** @description Malformed JSON or invalid request fields, including branding syntax. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5665,6 +5999,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5674,6 +6009,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5683,15 +6019,17 @@ export interface operations {
             /** @description `requestMessageId` was reused with different bytes. */
             409: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description The request body exceeds 256 KiB. */
+            /** @description JSON request body exceeds the size limit of 262,144 bytes. */
             413: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5701,6 +6039,7 @@ export interface operations {
             /** @description Invalid recipient/name/logo, messaging invitation unavailable, or custom branding not approved. */
             422: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5712,6 +6051,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5721,15 +6061,17 @@ export interface operations {
             /** @description Apple accepted the invitation, but the result could not be confirmed (`outcome_unknown`); the recipient may already have it. */
             500: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Submission failed; the request ID can be retried. `dependency_unavailable`: preparation failed and nothing was sent. `provider_rejected` and `recipient_unavailable`: Apple refused, so nothing was delivered; `provider_rejected` includes throttling and credential failures that can clear on their own. `provider_unavailable`: the outcome is unknown and the recipient may already have the invitation. */
+            /** @description `dependency_unavailable`, `provider_rejected`, and `recipient_unavailable` mean the invitation was not delivered. For `provider_unavailable`, the recipient may already have it. To retry, use the same `requestMessageId` and exact request body. */
             502: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5741,87 +6083,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    getMessagingInvitation: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Invitation UUID; malformed values return 400 and unknown IDs return 404. */
-                messagingInvitationId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The requested messaging invitation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MessagingInvitation"];
-                };
-            };
-            /** @description Invalid request parameters or body. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Missing or invalid authentication credentials. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Invitation not found for this organization. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before retrying. */
-                    "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5833,7 +6095,10 @@ export interface operations {
     requestPayment: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -5846,6 +6111,7 @@ export interface operations {
             /** @description Channel accepted the payment request, or a successful request was replayed. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5855,6 +6121,7 @@ export interface operations {
             /** @description Invalid request. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5864,6 +6131,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5873,6 +6141,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5882,6 +6151,7 @@ export interface operations {
             /** @description Conversation or channel unavailable. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5891,6 +6161,7 @@ export interface operations {
             /** @description `requestMessageId` was reused with different bytes. */
             409: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5900,15 +6171,17 @@ export interface operations {
             /** @description The conversation is opted out. */
             410: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Request body exceeds the size limit. */
+            /** @description JSON request body exceeds the size limit of 1,048,576 bytes. */
             413: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5918,6 +6191,7 @@ export interface operations {
             /** @description Apple Pay is unavailable, the session has expired, merchant or gateway details do not match, or the payload exceeds provider limits. */
             422: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5929,6 +6203,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5938,15 +6213,17 @@ export interface operations {
             /** @description The channel accepted the payment request, but the result could not be confirmed (`outcome_unknown`). */
             500: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sending failed. `dependency_unavailable`: nothing was sent. `provider_rejected`: the channel refused, so nothing was delivered; this includes throttling and credential failures that can clear on their own. `provider_unavailable`, `deadline_exceeded` and `request_cancelled`: the outcome is unknown and the channel may have accepted the message. */
+            /** @description `dependency_unavailable` and `provider_rejected` mean the message was not delivered. For `provider_unavailable`, `deadline_exceeded`, or `request_cancelled`, the channel may have accepted the message. */
             502: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5958,6 +6235,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5969,7 +6247,10 @@ export interface operations {
     sendConversationMessage: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -5982,6 +6263,7 @@ export interface operations {
             /** @description Channel accepted the message, or a successful request was replayed. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5991,6 +6273,7 @@ export interface operations {
             /** @description Invalid request. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6000,6 +6283,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6009,15 +6293,17 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Conversation, template, or conversation channel not found or unavailable. */
+            /** @description Conversation, template, media asset, or conversation channel not found or unavailable. `code` names which: `not_found` for the conversation or its channel, `template_not_found`, or `media_asset_not_found`. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6027,6 +6313,7 @@ export interface operations {
             /** @description `requestMessageId` was reused with different bytes. */
             409: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6036,15 +6323,17 @@ export interface operations {
             /** @description The conversation is opted out. */
             410: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Request body exceeds the size limit. */
+            /** @description JSON request body exceeds the size limit of 1,048,576 bytes. */
             413: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6054,6 +6343,7 @@ export interface operations {
             /** @description Invalid content or template variables; nothing sent. Template rule violations carry `reasons`. */
             422: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6065,6 +6355,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6074,15 +6365,17 @@ export interface operations {
             /** @description The channel accepted the message, but the result could not be confirmed (`outcome_unknown`). */
             500: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sending failed. `dependency_unavailable`: nothing was sent. `provider_rejected`: the channel refused, so nothing was delivered; this includes throttling and credential failures that can clear on their own. `provider_unavailable`, `deadline_exceeded` and `request_cancelled`: the outcome is unknown and the channel may have accepted the message. */
+            /** @description `dependency_unavailable` and `provider_rejected` mean the message was not delivered. For `provider_unavailable`, `deadline_exceeded`, or `request_cancelled`, the channel may have accepted the message. */
             502: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6094,6 +6387,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6105,7 +6399,10 @@ export interface operations {
     sendRawChannelPayload: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -6118,6 +6415,7 @@ export interface operations {
             /** @description Channel accepted the message, or a successful request was replayed. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6127,6 +6425,7 @@ export interface operations {
             /** @description Invalid request. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6136,6 +6435,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6145,6 +6445,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6154,6 +6455,7 @@ export interface operations {
             /** @description Conversation or conversation channel not found or unavailable. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6163,6 +6465,7 @@ export interface operations {
             /** @description `requestMessageId` was reused with different bytes. */
             409: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6172,15 +6475,17 @@ export interface operations {
             /** @description The conversation is opted out. */
             410: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Request body exceeds the size limit. */
+            /** @description JSON request body exceeds the size limit of 5,000,000 bytes. */
             413: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6190,6 +6495,7 @@ export interface operations {
             /** @description Unsupported content; nothing sent. */
             422: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6201,6 +6507,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6210,15 +6517,17 @@ export interface operations {
             /** @description The channel accepted the message, but the result could not be confirmed (`outcome_unknown`). */
             500: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Sending failed. `dependency_unavailable`: nothing was sent. `provider_rejected`: the channel refused, so nothing was delivered; this includes throttling and credential failures that can clear on their own. `provider_unavailable`, `deadline_exceeded` and `request_cancelled`: the outcome is unknown and the channel may have accepted the message. */
+            /** @description `dependency_unavailable` and `provider_rejected` mean the message was not delivered. For `provider_unavailable`, `deadline_exceeded`, or `request_cancelled`, the channel may have accepted the message. */
             502: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6230,6 +6539,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6241,24 +6551,23 @@ export interface operations {
     sendConversationTyping: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": {
-                    /** Format: uuid */
-                    conversationId: string;
-                    /** @enum {string} */
-                    state: "start" | "end";
-                };
+                "application/json": components["schemas"]["SendTypingBody"];
             };
         };
         responses: {
             /** @description Typing indicator accepted by the channel. */
             204: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -6266,6 +6575,7 @@ export interface operations {
             /** @description Invalid typing request. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6275,6 +6585,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6284,6 +6595,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6293,6 +6605,7 @@ export interface operations {
             /** @description Conversation or channel unavailable. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6302,15 +6615,17 @@ export interface operations {
             /** @description Conversation opted out. */
             410: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Request body exceeds the size limit. */
+            /** @description Request body exceeds the size limit of 1,024 bytes. */
             413: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6320,6 +6635,7 @@ export interface operations {
             /** @description Channel does not support typing. */
             422: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6331,6 +6647,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6340,6 +6657,7 @@ export interface operations {
             /** @description Channel acceptance could not be confirmed. `provider_rejected`: the channel refused the indicator. `provider_unavailable`: the channel was unreachable or failed, and may or may not have shown it. */
             502: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6351,6 +6669,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6362,14 +6681,17 @@ export interface operations {
     listRichTemplates: {
         parameters: {
             query?: {
-                /** @description Pass the previous `nextCursor`, or omit for the first page. */
-                before?: string;
-                /** @description Page size; defaults to 25. */
-                count?: number;
+                /** @description Opaque cursor from the previous response’s `nextCursor`; omit for the first page. */
+                cursor?: string;
+                /** @description Page size, up to 100; defaults to 25. */
+                limit?: number;
                 /** @description Filter by authored template type. */
                 templateType?: "text" | "quick_reply" | "list_picker" | "rich_link" | "time_picker" | "form" | "imessage_app" | "app_clip_rich_link" | "authentication";
             };
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -6378,15 +6700,17 @@ export interface operations {
             /** @description Page of published template summaries, newest first. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["RichTemplateList"];
                 };
             };
-            /** @description Invalid request parameters or body. */
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6396,6 +6720,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6405,6 +6730,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6416,6 +6742,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6427,6 +6754,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6438,9 +6766,12 @@ export interface operations {
     getRichTemplate: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description UUID of the organization your credential can access. */
+                "x-organization-id": string;
+            };
             path: {
-                /** @description Template UUID; unknown, malformed, or unpublished IDs return 404. */
+                /** @description Template UUID; malformed values return 400, and unknown or unpublished IDs return 404. */
                 templateId: string;
             };
             cookie?: never;
@@ -6450,15 +6781,17 @@ export interface operations {
             /** @description The template detail, including per-channel readiness. */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["RichTemplateDetail"];
                 };
             };
-            /** @description Invalid request parameters or body. */
+            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
             400: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6468,6 +6801,7 @@ export interface operations {
             /** @description Missing or invalid authentication credentials. */
             401: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6477,6 +6811,7 @@ export interface operations {
             /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
             403: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6486,6 +6821,7 @@ export interface operations {
             /** @description Template not found (or not published) for this organization. */
             404: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6497,6 +6833,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6508,6 +6845,7 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying. */
                     "Retry-After"?: number;
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6520,7 +6858,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Event id; retries reuse it. */
+                /** @description Delivery ID: unique per delivered event and the same across retries and replays. Use it to deduplicate deliveries; use `message.id` or `messagingInvitation.transition.id` in the body to identify what the event is about. */
                 "Webhook-Id": string;
                 /** @description Signature: `v1,<base64(HMAC-SHA256)>` over `Webhook-Id.Webhook-Timestamp.rawBody`. */
                 "Webhook-Signature": string;
@@ -6549,7 +6887,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Event id; retries reuse it. */
+                /** @description Delivery ID: unique per delivered event and the same across retries and replays. Use it to deduplicate deliveries; use `message.id` or `messagingInvitation.transition.id` in the body to identify what the event is about. */
                 "Webhook-Id": string;
                 /** @description Signature: `v1,<base64(HMAC-SHA256)>` over `Webhook-Id.Webhook-Timestamp.rawBody`. */
                 "Webhook-Signature": string;

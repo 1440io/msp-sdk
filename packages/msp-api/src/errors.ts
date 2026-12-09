@@ -200,7 +200,7 @@ export function parseErrorBody(
       code?: string;
       reasons?: RichReason[];
       issues?: ValidationIssue[];
-    } = { message: typeof envelope.error === 'string' ? envelope.error : `HTTP ${status}` };
+    } = { message: typeof envelope.message === 'string' ? envelope.message : `HTTP ${status}` };
     if (typeof envelope.code === 'string') result.code = envelope.code;
     if (Array.isArray(envelope.reasons)) result.reasons = envelope.reasons;
     if (Array.isArray(envelope.issues)) result.issues = envelope.issues;

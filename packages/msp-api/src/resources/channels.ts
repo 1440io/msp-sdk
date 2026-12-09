@@ -12,6 +12,6 @@ export class ChannelsResource extends Resource {
       signal: options.signal,
       timeoutMs: options.timeoutMs,
     });
-    return response.channels;
+    return response.items;
   }
 }

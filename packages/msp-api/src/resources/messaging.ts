@@ -9,18 +9,22 @@ import type {
   TemplateVariableValue,
   TypingState,
 } from '@1440io/msp-types';
+import { MspConfigError } from '../errors.js';
 import { uuidv7 } from '../uuid.js';
 import { Resource, type RequestOverrides } from './base.js';
 
 export interface SendTextParams extends RequestOverrides {
   /** Conversation to send into. */
   conversationId: string;
-  /** The text body. Required — an empty send is rejected. */
-  body: string;
+  /**
+   * The text body. Required unless `mediaAssetIds` carries at least one asset:
+   * a send with neither is rejected.
+   */
+  body?: string;
   /** Optional subject line. */
   subject?: string;
-  /** Media asset ids from {@link MediaResource.upload}. */
-  attachmentIds?: string[];
+  /** Media asset ids from {@link MediaResource.upload}. At most 10. */
+  mediaAssetIds?: string[];
   /**
    * Idempotency key. Generated as a UUIDv7 when omitted — supply your own to
    * make a retry across process restarts collapse onto the original send.
@@ -119,16 +123,25 @@ export interface SendTypingParams extends RequestOverrides {
  * collapse working across process restarts.
  */
 export class MessagingResource extends Resource {
-  /** Send a text message, with an optional subject and attachments. */
+  /**
+   * Send a text message, attachments, or both.
+   *
+   * The API wants one of the two: text with no body and no assets is rejected
+   * server-side, so it is caught here rather than after a round trip.
+   */
   async sendText(params: SendTextParams): Promise<SendMessageSuccess> {
+    const hasBody = params.body !== undefined && params.body.trim() !== '';
+    if (!hasBody && !params.mediaAssetIds?.length) {
+      throw new MspConfigError('A text send needs a non-empty `body`, `mediaAssetIds`, or both');
+    }
     return this.send(
       {
         requestMessageId: params.requestMessageId ?? uuidv7(),
         conversationId: params.conversationId,
         type: 'text',
-        body: params.body,
+        ...(hasBody ? { body: params.body } : {}),
         ...(params.subject !== undefined ? { subject: params.subject } : {}),
-        ...(params.attachmentIds !== undefined ? { attachmentIds: params.attachmentIds } : {}),
+        ...(params.mediaAssetIds !== undefined ? { mediaAssetIds: params.mediaAssetIds } : {}),
       } as SendMessageBody,
       params,
     );

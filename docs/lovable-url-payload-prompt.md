@@ -36,14 +36,13 @@ This is the step that will waste an afternoon if it is missed. Every send so far
 
 Handle it in two places:
 
-- **Setup screen:** add a check that the configured key actually holds `SendRawChannelPayloads`. The client caches its token internally and never hands the grant back, so ask for it explicitly:
+- **Setup screen:** add a check that the configured key actually holds `SendRawChannelPayloads`:
 
   ```ts
-  const { grant } = await client.auth.exchangeIntegrationToken(Deno.env.get("MSP_API_KEY")!);
-  const canSendRaw = grant.permissionKeys.includes("SendRawChannelPayloads");
+  const canSendRaw = await client.access.has(["SendRawChannelPayloads"]);
   ```
 
-  Surface that as its own checklist row — "link sending unavailable: your integration key is missing `SendRawChannelPayloads`" — rather than letting an agent discover it mid-conversation. Cache the result; this mints a token, so do not call it per keystroke.
+  Surface that as its own checklist row — "link sending unavailable: your integration key is missing `SendRawChannelPayloads`" — rather than letting an agent discover it mid-conversation. Cache the result rather than calling it per keystroke.
 - **Composer:** when the grant lacks it, hide or disable the link tab with that reason attached. Do not offer an action that is guaranteed to fail.
 
 ## Validate before you send

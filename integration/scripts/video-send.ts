@@ -29,7 +29,6 @@ try {
     body: bytes,
     filename: path.split('/').pop()!,
     contentType: 'video/mp4',
-    targetChannel: 'amb',
     contentLength: size,
     timeoutMs: 300_000,
   }) as unknown as Record<string, any>;
@@ -51,7 +50,7 @@ try {
     conversationId,
     requestMessageId,
     body: 'Hertz × Decagon — S26 walkthrough',
-    attachmentIds: [assetId],
+    mediaAssetIds: [assetId],
     timeoutMs: 60_000,
   });
   console.log(`  ✓ accepted in ${((Date.now() - t1) / 1000).toFixed(1)}s — messageId ${r.messageId}  duplicate ${r.duplicate}\n`);

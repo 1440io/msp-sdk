@@ -2,7 +2,7 @@
 import { MspClient } from '@1440io/msp-api';
 import { env } from '../env.ts';
 const client = new MspClient({ apiKey: env.apiKey!, baseUrl: env.baseUrl });
-const page = await client.conversations.list({ count: 12 });
+const page = await client.conversations.list({ limit: 12 });
 const rows = ((page as unknown as Record<string, any>)['conversations'] ?? []) as Record<string, any>[];
 console.log();
 for (const c of rows) {

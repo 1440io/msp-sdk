@@ -26,8 +26,15 @@ export function makeSecret(seed = 1, bytes = 32): string {
   return `whsec_${btoa(String.fromCharCode(...key))}`;
 }
 
+/**
+ * Delivery id for the fixtures below.
+ *
+ * It lives only in the `Webhook-Id` header: the envelope stopped carrying an
+ * `eventId` of its own, so the header is the only id a receiver can dedupe on.
+ */
+export const DELIVERY_ID = '0196f1f8-4a2b-7a31-8f5c-0d9e7b6a1234';
+
 export const messageReceivedEvent = {
-  eventId: '0196f1f8-4a2b-7a31-8f5c-0d9e7b6a1234',
   v: 1,
   type: 'message.received',
   organizationId: 'org_123',
@@ -56,7 +63,7 @@ export async function buildDelivery(options: {
   id?: string;
   timestampSeconds?: number;
 }): Promise<{ headers: Record<string, string>; body: string }> {
-  const id = options.id ?? messageReceivedEvent.eventId;
+  const id = options.id ?? DELIVERY_ID;
   const timestamp = options.timestampSeconds ?? Math.floor(Date.now() / 1000);
   const body = JSON.stringify(options.event ?? messageReceivedEvent);
   const signature = await signDelivery({ id, timestamp, body, secret: options.secret });

@@ -20,7 +20,6 @@ describeWrites('media: upload and access', () => {
       body: ONE_PIXEL_PNG,
       filename: `${resourceName('pixel')}.png`,
       contentType: 'image/png',
-      targetChannel: 'amb',
     });
 
     assertMatchesSchema('MediaUploadResult', result, 'POST /api/v0/media/upload');
@@ -50,11 +49,10 @@ describeWrites('media: upload and access', () => {
 
   it('mints a signed, short-lived read URL for an attachment from history', async () => {
     const client = testClient();
-    const detail = await client.conversations.get(
-      env.conversationId ?? (await client.conversations.list({ count: 1 })).conversations[0]!.id,
-      { count: 25 },
-    );
-    const attachment = (detail.messages ?? [])
+    const conversationId =
+      env.conversationId ?? (await client.conversations.list({ limit: 1 })).items[0]!.id;
+    const history = await client.conversations.messages(conversationId, { limit: 25 }).items();
+    const attachment = history
       .flatMap((message) => message.attachments ?? [])
       .find((item) => item.status === 'ready');
 
@@ -130,13 +128,14 @@ describeWrites('media: rich asset library', () => {
       const page = await client.admin.templates.listAssets({
         channel: 'amb',
         usage: 'rich_image_200',
-        count: 100,
+        limit: 100,
       });
-      expect(page.assets.some((item) => item.id === assetId)).toBe(true);
+      expect(page.items.some((item) => item.id === assetId)).toBe(true);
     } finally {
       if (assetId) {
-        const result = await client.admin.templates.deleteAsset(assetId);
-        assertMatchesSchema('DeleteResult', result, 'DELETE .../assets/{id}');
+        // Deletes answer 204 with no body now, so there is nothing to validate
+        // beyond the call not throwing.
+        await expect(client.admin.templates.deleteAsset(assetId)).resolves.toBeUndefined();
       }
     }
   });

@@ -10,24 +10,24 @@ import { Resource, type RequestOverrides } from './base.js';
 export interface ListTemplatesParams extends RequestOverrides {
   /** Only templates producing this kind of message. */
   templateType?: RichTemplateType;
-  /** Page size, capped at 100. */
-  count?: number;
-  /** Return templates older than this template id. */
-  before?: string;
+  /** Page size, 1–100. Default 25. */
+  limit?: number;
+  /** Cursor from a previous page's `nextCursor`. */
+  cursor?: string;
 }
 
 /** Published rich templates, as a sending integration sees them. */
 export class TemplatesResource extends Resource {
   /** List published templates. */
   list(params: ListTemplatesParams = {}): Paginator<RichTemplateSummary, RichTemplateList> {
-    const fetchPage = (before?: string) =>
+    const fetchPage = (cursor?: string) =>
       this.http.request<RichTemplateList>({
         method: 'GET',
         path: '/api/v0/templates',
         query: {
           templateType: params.templateType,
-          count: params.count,
-          before: before ?? params.before,
+          limit: params.limit,
+          cursor: cursor ?? params.cursor,
         },
         headers: params.headers,
         signal: params.signal,
@@ -37,7 +37,7 @@ export class TemplatesResource extends Resource {
     return new Paginator({
       first: fetchPage(),
       fetchNext: (cursor) => fetchPage(cursor),
-      getItems: (page) => page.templates,
+      getItems: (page) => page.items,
       getCursor: (page) => page.nextCursor,
     });
   }

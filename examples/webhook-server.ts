@@ -43,10 +43,8 @@ const receiver = new WebhookReceiver({
       }
     },
     'messaging_invitation.updated': async (event) => {
-      const { messagingInvitationId, status, reasonCode } = event.messagingInvitation;
-      console.log(
-        `invitation ${messagingInvitationId} → ${status}${reasonCode ? ` (${reasonCode})` : ''}`,
-      );
+      const { messagingInvitationId, status } = event.messagingInvitation;
+      console.log(`invitation ${messagingInvitationId} → ${status}`);
     },
   },
   onError: (error) => console.warn('webhook rejected:', error),

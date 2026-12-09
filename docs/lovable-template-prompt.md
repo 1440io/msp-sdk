@@ -131,7 +131,7 @@ Two things to get right:
 
 ### `msp-send` — sends on behalf of a signed-in agent
 
-Keep `verify_jwt` on, then **authorize** the caller: read the user id from the JWT, confirm a `portal_users` row exists for it, and return 403 if not. A valid JWT alone only proves the token came from some Supabase project. Record the sender in `outbound_log.sent_by`. Accepts `{ conversationId, body?, attachmentIds?, templateId?, variables?, url?, storeRegion? }` and calls `sendText`, `sendTemplate`, or — for `url` — `sendRaw`:
+Keep `verify_jwt` on, then **authorize** the caller: read the user id from the JWT, confirm a `portal_users` row exists for it, and return 403 if not. A valid JWT alone only proves the token came from some Supabase project. Record the sender in `outbound_log.sent_by`. Accepts `{ conversationId, body?, mediaAssetIds?, templateId?, variables?, url?, storeRegion? }` and calls `sendText`, `sendTemplate`, or — for `url` — `sendRaw`:
 
 ```ts
 await client.messaging.sendRaw({
@@ -194,11 +194,10 @@ No preview card. We do not know what Apple will build until it builds it, and a 
 
 **Setup** (admin only) — the screen that makes this a template. Non-admins get a clear "ask an admin" message rather than a blank page. A checklist showing: whether public sign-up is disabled and how many portal members exist; whether `MSP_API_KEY` and `MSP_WEBHOOK_SECRET` are set; whether the key carries `SendRawChannelPayloads`, without which link sending is unavailable; the exact webhook URL to paste into the 1440 console (this project's deployed `msp-webhook` URL, with a copy button); a "Run backfill" button; a live tail of recent `webhook_events` so someone can watch a delivery land and know it works; and an invite form that adds a `portal_users` row for a colleague.
 
-The permission row needs its own call — the client caches its token internally and never hands the grant back. Cache the answer rather than checking per render, because this mints a token:
+The permission row needs its own call. Cache the answer rather than checking per render:
 
 ```ts
-const { grant } = await client.auth.exchangeIntegrationToken(Deno.env.get("MSP_API_KEY")!);
-const canSendRaw = grant.permissionKeys.includes("SendRawChannelPayloads");
+const canSendRaw = await client.access.has(["SendRawChannelPayloads"]);
 ```
 
 ## Demo mode

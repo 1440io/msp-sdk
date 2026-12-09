@@ -4,8 +4,8 @@ import { env } from '../env.ts';
 const client = new MspClient({ apiKey: env.apiKey!, baseUrl: env.baseUrl });
 const conv = process.argv[2] ?? env.conversationId!;
 const n = Number(process.argv[3] ?? 14);
-const d = await client.conversations.get(conv, { count: 50 });
-const rows = ((d.messages ?? []) as unknown as Record<string, any>[])
+const d = await client.conversations.messages(conv, { limit: 50 }).items();
+const rows = ((d ?? []) as unknown as Record<string, any>[])
   .sort((a,b)=>String(a['createdAt']).localeCompare(String(b['createdAt'])));
 console.log();
 for (const m of rows.slice(-n)) {

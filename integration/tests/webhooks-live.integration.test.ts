@@ -114,9 +114,9 @@ describeWebhookLive('webhooks: live end-to-end', () => {
             console.log('   messaging invitations are not enabled for this org');
             return undefined;
           });
-        expectedInvitationId = invitation?.messageId;
+        expectedInvitationId = invitation?.messagingInvitationId;
         if (invitation) {
-          console.log(`   provoked invitation ${invitation.messageId} — waiting for its webhook`);
+          console.log(`   provoked invitation ${invitation.messagingInvitationId} — waiting for its webhook`);
         }
       }
       if (!expectedInvitationId) {
@@ -151,8 +151,10 @@ describeWebhookLive('webhooks: live end-to-end', () => {
           ? 'WebhookMessageReceivedEvent'
           : 'WebhookMessagingInvitationUpdatedEvent';
       assertMatchesSchema(schema, delivery.event, 'live delivery');
-      // Webhook-Id equals the envelope eventId — the verifier enforces this.
-      expect(delivery.id).toBe(delivery.event.eventId);
+      // The envelope carries no id of its own any more: Webhook-Id is the
+      // only id a receiver gets, and the only thing it can dedupe on.
+      expect(delivery.id).toMatch(/\S/);
+      expect('eventId' in (delivery.event as object)).toBe(false);
     },
     // The wait itself sets the pace; give the hook room beyond it.
     env.webhookTimeoutMs + 60_000,

@@ -6,7 +6,7 @@ import {
   isMessageReceived,
   verifyWebhook,
 } from '../src/index.js';
-import { buildDelivery, makeSecret, messageReceivedEvent, signDelivery } from './helpers.js';
+import { DELIVERY_ID, buildDelivery, makeSecret, messageReceivedEvent, signDelivery } from './helpers.js';
 
 const SECRET = makeSecret(1);
 
@@ -17,7 +17,7 @@ describe('WebhookVerifier', () => {
 
     const { event, id } = await verifier.verify(delivery);
 
-    expect(id).toBe(messageReceivedEvent.eventId);
+    expect(id).toBe(DELIVERY_ID);
     expect(isMessageReceived(event)).toBe(true);
     if (isMessageReceived(event)) {
       expect(event.message.content).toMatchObject({ kind: 'text', body: expect.any(String) });
@@ -113,7 +113,7 @@ describe('WebhookVerifier', () => {
       timestampSeconds: Math.floor(Date.now() / 1000) - 600,
     });
 
-    await expect(verifier.verify(delivery)).resolves.toMatchObject({ id: messageReceivedEvent.eventId });
+    await expect(verifier.verify(delivery)).resolves.toMatchObject({ id: DELIVERY_ID });
   });
 
   it('accepts either secret during a rotation', async () => {
@@ -131,7 +131,7 @@ describe('WebhookVerifier', () => {
     const verifier = new WebhookVerifier({ secret: SECRET });
     const delivery = await buildDelivery({ secret: SECRET });
     const stale = await signDelivery({
-      id: messageReceivedEvent.eventId,
+      id: DELIVERY_ID,
       timestamp: Number(delivery.headers['Webhook-Timestamp']),
       body: delivery.body,
       secret: makeSecret(9),
@@ -161,7 +161,7 @@ describe('WebhookVerifier', () => {
 
   it('rejects a correctly signed body that is not JSON', async () => {
     const verifier = new WebhookVerifier({ secret: SECRET });
-    const id = messageReceivedEvent.eventId;
+    const id = DELIVERY_ID;
     const timestamp = Math.floor(Date.now() / 1000);
     const body = 'not json';
     const signature = await signDelivery({ id, timestamp, body, secret: SECRET });

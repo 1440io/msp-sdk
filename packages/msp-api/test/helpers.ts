@@ -47,19 +47,6 @@ export function stubFetch(responses: StubResponse[]): {
   return { fetch, requests };
 }
 
-/** A token-exchange response with an expiry `secondsFromNow` in the future. */
-export function tokenResponse(token: string, secondsFromNow = 900): StubResponse {
-  return {
-    body: {
-      type: 'api',
-      tokenType: 'Bearer',
-      token,
-      expiresAt: new Date(Date.now() + secondsFromNow * 1000).toISOString(),
-      grant: { tier: 'member', permissionKeys: ['SendMessages'] },
-    },
-  };
-}
-
 function normalizeHeaders(headers: HeadersInit | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!headers) return out;

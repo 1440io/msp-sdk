@@ -1,14 +1,19 @@
-import type { IntegrationTokenResponse } from '@1440io/msp-types';
 import { MspConfigError } from './errors.js';
 
-/** A bearer token together with the instant it stops being accepted. */
+/**
+ * A bearer credential together with the instant it stops being accepted.
+ *
+ * An integration API key is now sent directly and has no expiry, so the
+ * caching in {@link CallbackTokenProvider} matters only to callers minting
+ * their own short-lived credentials.
+ */
 export interface AccessToken {
   token: string;
   /** ISO-8601 expiry, or `undefined` for a token whose lifetime is unknown. */
   expiresAt?: string | undefined;
 }
 
-/** Supplies the bearer token sent on every `jwt` route. */
+/** Supplies the bearer credential sent on every authenticated route. */
 export interface TokenProvider {
   /** Return a usable token, minting or refreshing one if needed. */
   getToken(options?: { signal?: AbortSignal }): Promise<string>;
@@ -67,56 +72,6 @@ export class CallbackTokenProvider implements TokenProvider {
         // A bare string carries no expiry, so it is never cached.
         this.#cached = typeof result === 'string' ? undefined : token;
         return token.token;
-      } finally {
-        this.#inFlight = undefined;
-      }
-    })();
-    return this.#inFlight;
-  }
-
-  invalidate(): void {
-    this.#cached = undefined;
-  }
-}
-
-/** How an {@link ApiKeyTokenProvider} reaches the token endpoint. */
-export interface TokenExchange {
-  (apiKey: string, options: { signal?: AbortSignal }): Promise<IntegrationTokenResponse>;
-}
-
-/**
- * Exchanges a long-lived integration API key (`msp_…`) for the short-lived
- * business access JWT the API expects, caching it until shortly before expiry.
- *
- * Concurrent callers share a single in-flight exchange, so a burst of requests
- * on a cold client mints one token rather than one per request.
- */
-export class ApiKeyTokenProvider implements TokenProvider {
-  readonly #apiKey: string;
-  readonly #exchange: TokenExchange;
-  readonly #skewMs: number;
-  #cached: AccessToken | undefined;
-  #inFlight: Promise<string> | undefined;
-
-  constructor(apiKey: string, exchange: TokenExchange, options: { refreshSkewMs?: number } = {}) {
-    if (!apiKey) throw new MspConfigError('An integration API key is required');
-    this.#apiKey = apiKey;
-    this.#exchange = exchange;
-    this.#skewMs = options.refreshSkewMs ?? 60_000;
-  }
-
-  /** The currently cached token, if one is held. Exposed for diagnostics. */
-  get cachedToken(): AccessToken | undefined {
-    return this.#cached;
-  }
-
-  async getToken(options: { signal?: AbortSignal } = {}): Promise<string> {
-    if (this.#cached && !isExpiring(this.#cached, this.#skewMs)) return this.#cached.token;
-    this.#inFlight ??= (async () => {
-      try {
-        const response = await this.#exchange(this.#apiKey, { signal: options.signal });
-        this.#cached = { token: response.token, expiresAt: response.expiresAt };
-        return response.token;
       } finally {
         this.#inFlight = undefined;
       }

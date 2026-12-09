@@ -10,12 +10,15 @@ Node 20.10+. Ships ESM and CJS. Zero runtime dependencies beyond `@1440io/msp-ty
 
 ## Authenticating
 
-The API uses a long-lived integration API key (`msp_…`) to mint a short-lived (~15 minute) business access JWT. Hand the client the key and it handles the rest — minting on first use, caching until a minute before expiry, collapsing concurrent refreshes onto one exchange, and retrying once if a token is rejected early.
+The integration API key (`msp_…`) is the bearer token — there is no exchange step. A credential is also scoped to one organization, named on every request as `x-organization-id`; the API answers `400` without it, so the client needs both.
 
 ```ts
 import { MspClient } from '@1440io/msp-api';
 
-const client = new MspClient({ apiKey: process.env.MSP_API_KEY! });
+const client = new MspClient({
+  apiKey: process.env.MSP_API_KEY!,
+  organizationId: process.env.MSP_ORGANIZATION_ID!,
+});
 ```
 
 An API key is a server-side credential. Never ship one to a browser.
@@ -23,19 +26,32 @@ An API key is a server-side credential. Never ship one to a browser.
 Other ways in:
 
 ```ts
-// A pre-minted JWT you manage yourself.
-new MspClient({ token: process.env.MSP_TOKEN! });
+// A token you manage yourself.
+new MspClient({ token: process.env.MSP_TOKEN!, organizationId });
 
-// A token you fetch from your own service. Return `expiresAt` and the client caches it.
+// A token you fetch from your own service. Return `expiresAt` and the client
+// caches it until a minute before then, collapsing concurrent refreshes onto
+// one call and retrying once if a token is rejected early.
 new MspClient({
+  organizationId,
   getToken: async () => {
     const { token, expiresAt } = await myVault.getMspToken();
     return { token, expiresAt };
   },
 });
 
-// From MSP_API_KEY / MSP_TOKEN / MSP_BASE_URL.
+// From MSP_API_KEY / MSP_TOKEN / MSP_ORGANIZATION_ID / MSP_BASE_URL.
 MspClient.fromEnv();
+```
+
+What the credential may do is its own route, not something riding along with a token:
+
+```ts
+const { tier, permissionKeys } = await client.access.get();
+
+if (await client.access.has(['RequestAgent'])) {
+  // …though catching a 403 is usually cheaper and more accurate.
+}
 ```
 
 ### Client options
@@ -43,6 +59,7 @@ MspClient.fromEnv();
 | Option | Default | Notes |
 | --- | --- | --- |
 | `apiKey` / `token` / `getToken` | — | Exactly one is required. |
+| `organizationId` | — | Required. Sent as `x-organization-id` on every request. |
 | `baseUrl` | `https://1440.cloud` | Point at a sandbox or staging host. |
 | `timeoutMs` | `30000` | Per request. Uploads default to `120000`. |
 | `retry` | `{ maxRetries: 2, initialDelayMs: 500, maxDelayMs: 8000 }` | Applies to GETs and idempotent writes. |
@@ -56,18 +73,32 @@ MspClient.fromEnv();
 `list()` returns a paginator. Await it for one page, `for await` over it to walk them all.
 
 ```ts
-const page = await client.conversations.list({ count: 50, status: 'active' });
-page.conversations; // ConversationListItem[]
-page.nextCursor;    // string | null
+const page = await client.conversations.list({ limit: 50, status: 'bot' });
+page.items;      // Conversation[]
+page.nextCursor; // string | null
 
-for await (const conversation of client.conversations.list({ platform: 'amb' })) {
+for await (const conversation of client.conversations.list()) {
   // Cursors are followed for you.
 }
 
 const recent = await client.conversations.list().toArray(200); // stop after 200
 
-const detail = await client.conversations.get(conversationId, { count: 50 });
-detail.messages;
+const conversation = await client.conversations.get(conversationId);
+```
+
+History is its own route, and it pages newest-first — reverse it to render a transcript.
+
+```ts
+const latest = await client.conversations.messages(conversationId, { limit: 50 }).items();
+
+for await (const message of client.conversations.messages(conversationId)) {
+  if (isInboundMessage(message)) {
+    // …
+  }
+}
+```
+
+```ts
 
 await client.conversations.updateName(conversationId, {
   firstName: 'Ada',
@@ -96,7 +127,7 @@ const { mediaAssetId } = await client.media.upload({
 await client.messaging.sendText({
   conversationId,
   body: 'Here is your receipt.',
-  attachmentIds: [mediaAssetId],
+  mediaAssetIds: [mediaAssetId],
 });
 
 await client.messaging.sendTemplate({

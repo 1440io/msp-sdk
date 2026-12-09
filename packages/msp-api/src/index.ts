@@ -12,11 +12,9 @@
 export { MspClient, DEFAULT_BASE_URL, type MspClientOptions } from './client.js';
 
 export {
-  ApiKeyTokenProvider,
   CallbackTokenProvider,
   StaticTokenProvider,
   type AccessToken,
-  type TokenExchange,
   type TokenProvider,
 } from './auth.js';
 
@@ -43,11 +41,11 @@ export { Paginator } from './pagination.js';
 export { uuidv7 } from './uuid.js';
 
 export type { RequestOverrides } from './resources/base.js';
-export { AuthResource } from './resources/auth.js';
+export { AccessResource } from './resources/access.js';
 export {
   ConversationsResource,
-  type GetConversationParams,
   type ListConversationsParams,
+  type ListMessagesParams,
 } from './resources/conversations.js';
 export {
   MessagingResource,
@@ -72,7 +70,6 @@ export {
 } from './resources/media.js';
 export { ChannelsResource } from './resources/channels.js';
 export {
-  AdminChannelsResource,
   AdminResource,
   AdminTemplatesResource,
   type AdminListAssetsParams,

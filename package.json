@@ -32,7 +32,8 @@
     "prepare": "npm run build",
     "payment:readiness": "npm run build && node --experimental-strip-types integration/scripts/payment-readiness.ts",
     "payment:send": "npm run build && node --experimental-strip-types integration/scripts/payment-send.ts",
-    "payment:watch": "npm run build && node --experimental-strip-types integration/scripts/payment-watch.ts"
+    "payment:watch": "npm run build && node --experimental-strip-types integration/scripts/payment-watch.ts",
+    "handover:e2e": "npm run build && node --experimental-strip-types integration/scripts/handover-e2e.ts"
   },
   "devDependencies": {
     "@changesets/cli": "^2.29.7",

@@ -61,6 +61,11 @@ function int(name: string, fallback: number): number {
 export const env = {
   /** Integration API key (`msp_…`). Without it the whole suite skips. */
   apiKey: str('MSP_API_KEY'),
+  /**
+   * Organization the key acts in, sent as `x-organization-id` on every call.
+   * The API rejects requests without it, so the suite skips when it is unset.
+   */
+  organizationId: str('MSP_ORGANIZATION_ID'),
   /** Host under test. */
   baseUrl: str('MSP_BASE_URL') ?? 'https://1440.cloud',
   /** Webhook signing secret (`whsec_…`), for the verification tests. */
@@ -101,7 +106,7 @@ export const env = {
 } as const;
 
 /** True when the suite has credentials to talk to the API at all. */
-export const hasCredentials = env.apiKey !== undefined;
+export const hasCredentials = env.apiKey !== undefined && env.organizationId !== undefined;
 
 /**
  * A per-run marker stamped into everything this suite creates, so orphans left

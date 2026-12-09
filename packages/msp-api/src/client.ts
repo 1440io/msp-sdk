@@ -1,9 +1,9 @@
 import type { AccessToken, TokenProvider } from './auth.js';
-import { ApiKeyTokenProvider, CallbackTokenProvider, StaticTokenProvider } from './auth.js';
+import { CallbackTokenProvider, StaticTokenProvider } from './auth.js';
 import { MspConfigError } from './errors.js';
 import { HttpClient, type FetchLike, type RequestHook, type ResponseHook, type RetryOptions } from './http.js';
 import { AdminResource } from './resources/admin.js';
-import { AuthResource } from './resources/auth.js';
+import { AccessResource } from './resources/access.js';
 import { ChannelsResource } from './resources/channels.js';
 import { ConversationsResource } from './resources/conversations.js';
 import { InvitationsResource } from './resources/invitations.js';
@@ -16,14 +16,25 @@ export const DEFAULT_BASE_URL = 'https://1440.cloud';
 
 export interface MspClientOptions {
   /**
-   * A long-lived integration API key (`msp_…`). The client exchanges it for a
-   * short-lived access JWT and refreshes that token on your behalf.
+   * A long-lived integration API key (`msp_…`), sent as the bearer on every
+   * request.
+   *
+   * There is no token exchange any more: the key authenticates directly, and
+   * `organizationId` says which organization it acts in.
    *
    * Server-side only — an API key must never reach a browser.
    */
   apiKey?: string;
   /**
-   * A pre-minted access JWT, for callers managing token lifetime themselves.
+   * The organization this client acts in, sent as `x-organization-id`.
+   *
+   * Required: the API rejects a request without it, whatever the credential.
+   * One client speaks for one organization — construct a second client to
+   * reach another, rather than overriding the header per call.
+   */
+  organizationId?: string;
+  /**
+   * A pre-minted bearer credential, for callers managing lifetime themselves.
    * Mutually exclusive with `apiKey`.
    */
   token?: string | AccessToken;
@@ -39,7 +50,10 @@ export interface MspClientOptions {
   timeoutMs?: number;
   /** Retry policy for GETs and idempotent writes. */
   retry?: RetryOptions;
-  /** Refresh the token this many ms before it expires. Default 60000. */
+  /**
+   * Refresh a caller-supplied credential this many ms before it expires.
+   * Default 60000. Unused with `apiKey`, which never expires.
+   */
   refreshSkewMs?: number;
   /** Headers merged into every request. Per-call headers win. */
   headers?: Record<string, string>;
@@ -57,9 +71,12 @@ export interface MspClientOptions {
  * Client for the 1440 Apple Messages for Business MSP API.
  *
  * ```ts
- * const client = new MspClient({ apiKey: process.env.MSP_API_KEY! });
+ * const client = new MspClient({
+ *   apiKey: process.env.MSP_API_KEY!,
+ *   organizationId: process.env.MSP_ORGANIZATION_ID!,
+ * });
  *
- * for await (const conversation of client.conversations.list({ status: 'active' })) {
+ * for await (const conversation of client.conversations.list({ status: 'bot' })) {
  *   await client.messaging.sendText({
  *     conversationId: conversation.id,
  *     body: 'Thanks for reaching out — an agent is on the way.',
@@ -68,8 +85,8 @@ export interface MspClientOptions {
  * ```
  */
 export class MspClient {
-  /** Authentication routes (token exchange). */
-  readonly auth: AuthResource;
+  /** What this credential may do in the organization it is scoped to. */
+  readonly access: AccessResource;
   /** Conversations and their message windows. */
   readonly conversations: ConversationsResource;
   /** Outbound messaging. */
@@ -89,6 +106,11 @@ export class MspClient {
   readonly #tokenProvider: TokenProvider;
 
   constructor(options: MspClientOptions = {}) {
+    if (!options.organizationId) {
+      throw new MspConfigError(
+        'Provide `organizationId` — every request carries it as `x-organization-id`, and the API rejects calls without it',
+      );
+    }
     const credentials = [options.apiKey, options.token, options.getToken].filter(Boolean);
     if (credentials.length === 0) {
       throw new MspConfigError(
@@ -103,6 +125,7 @@ export class MspClient {
 
     this.#http = new HttpClient({
       baseUrl: options.baseUrl ?? DEFAULT_BASE_URL,
+      organizationId: options.organizationId,
       fetch: options.fetch,
       ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
       ...(options.retry ? { retry: options.retry } : {}),
@@ -112,15 +135,12 @@ export class MspClient {
       onResponse: options.onResponse,
     });
 
-    this.auth = new AuthResource(this.#http);
+    this.access = new AccessResource(this.#http);
 
     const skew = options.refreshSkewMs ?? 60_000;
     if (options.apiKey) {
-      this.#tokenProvider = new ApiKeyTokenProvider(
-        options.apiKey,
-        (apiKey, requestOptions) => this.auth.exchangeIntegrationToken(apiKey, requestOptions),
-        { refreshSkewMs: skew },
-      );
+      // The key is the bearer now — nothing to mint, cache or refresh.
+      this.#tokenProvider = new StaticTokenProvider(options.apiKey);
     } else if (options.getToken) {
       this.#tokenProvider = new CallbackTokenProvider(options.getToken, { refreshSkewMs: skew });
     } else if (typeof options.token === 'string') {
@@ -152,15 +172,25 @@ export class MspClient {
     const apiKey = env?.['MSP_API_KEY'];
     const token = env?.['MSP_TOKEN'];
     const baseUrl = options.baseUrl ?? env?.['MSP_BASE_URL'];
+    const organizationId = options.organizationId ?? env?.['MSP_ORGANIZATION_ID'];
 
     if (!apiKey && !token) {
       throw new MspConfigError('Set MSP_API_KEY (or MSP_TOKEN) to build a client from the environment');
     }
+    if (!organizationId) {
+      throw new MspConfigError('Set MSP_ORGANIZATION_ID — it is sent as `x-organization-id` on every request');
+    }
     return new MspClient({
       ...options,
+      organizationId,
       ...(baseUrl ? { baseUrl } : {}),
       ...(apiKey ? { apiKey } : { token: token! }),
     });
+  }
+
+  /** The organization every request is scoped to. */
+  get organizationId(): string {
+    return this.#http.organizationId!;
   }
 
   /** The host every request is sent to. */
@@ -169,14 +199,16 @@ export class MspClient {
   }
 
   /**
-   * Force the next request to mint a fresh token. Rarely needed — the client
-   * already refreshes before expiry and retries once on a 401.
+   * Discard any cached credential so the next request fetches a fresh one.
+   *
+   * A no-op with `apiKey`, which is sent as-is. Useful only alongside
+   * `getToken`.
    */
   invalidateToken(): void {
     this.#tokenProvider.invalidate();
   }
 
-  /** Get a currently valid access token, minting one if needed. */
+  /** The bearer credential the next request would send. */
   async getAccessToken(options: { signal?: AbortSignal } = {}): Promise<string> {
     return this.#tokenProvider.getToken(options);
   }

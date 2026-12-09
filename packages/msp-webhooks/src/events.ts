@@ -18,7 +18,13 @@ export function isMessagingInvitationUpdated(
 
 /** Context handed to every event handler. */
 export interface WebhookEventContext {
-  /** Event id, equal to the `Webhook-Id` header and the envelope `eventId`. */
+  /**
+   * Delivery id, taken from the `Webhook-Id` header.
+   *
+   * Unique per delivered event and stable across retries and replays, so it
+   * is what to dedupe on. It is not the message id: for that, read
+   * `message.id` or `messagingInvitation.transition.id` from the event.
+   */
   id: string;
   /** Signing timestamp, as epoch seconds. */
   timestamp: number;

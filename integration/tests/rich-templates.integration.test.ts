@@ -160,7 +160,7 @@ describeWrites('rich templates: publishing', () => {
   it('makes a rich template sendable only once published', async () => {
     const client = testClient();
     await withTemplate(staticListPickerTemplate(resourceName('lp-publish')), async (template) => {
-      const beforePublish = await client.templates.list({ count: 100 }).toArray(500);
+      const beforePublish = await client.templates.list({ limit: 100 }).toArray(500);
       expect(beforePublish.some((t) => t.id === template.id)).toBe(false);
 
       const published = await client.admin.templates.publish(template.id);

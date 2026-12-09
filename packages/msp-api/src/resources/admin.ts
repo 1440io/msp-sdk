@@ -1,5 +1,4 @@
 import type {
-  AdminOrganizationChannel,
   OrganizationSettings,
   RichAssetItem,
   RichAssetList,
@@ -10,8 +9,6 @@ import type {
   RichTemplateSummary,
   RichTemplateType,
   RichTemplateWriteBody,
-  Schemas,
-  TikTokChannelStatus,
 } from '@1440io/msp-types';
 import { Paginator } from '../pagination.js';
 import { Resource, type RequestOverrides } from './base.js';
@@ -29,8 +26,6 @@ const ADMIN = '/api/v0/admin/organization';
 export class AdminResource extends Resource {
   /** Rich templates and their asset library. */
   readonly templates = new AdminTemplatesResource(this.http);
-  /** Connected messaging channels. */
-  readonly channels = new AdminChannelsResource(this.http);
 
   /** Get business-level settings. */
   async settings(options: RequestOverrides = {}): Promise<OrganizationSettings> {
@@ -44,41 +39,16 @@ export class AdminResource extends Resource {
   }
 }
 
-/** Messaging channels connected to the business. */
-export class AdminChannelsResource extends Resource {
-  /** List connected channels. Capped at 100 per call; no cursor. */
-  async list(params: RequestOverrides & { count?: number } = {}): Promise<AdminOrganizationChannel[]> {
-    return this.http.request<AdminOrganizationChannel[]>({
-      method: 'GET',
-      path: `${ADMIN}/channels`,
-      query: { count: params.count },
-      headers: params.headers,
-      signal: params.signal,
-      timeoutMs: params.timeoutMs,
-    });
-  }
-
-  /** Get the TikTok channel's connection status. */
-  async tiktokStatus(options: RequestOverrides = {}): Promise<TikTokChannelStatus> {
-    return this.http.request<TikTokChannelStatus>({
-      method: 'GET',
-      path: `${ADMIN}/channels/tiktok`,
-      headers: options.headers,
-      signal: options.signal,
-      timeoutMs: options.timeoutMs,
-    });
-  }
-}
 
 export interface AdminListTemplatesParams extends RequestOverrides {
   /** Only templates in this publication state. */
   status?: RichTemplateStatus;
   /** Only templates producing this kind of message. */
   templateType?: RichTemplateType;
-  /** Page size, capped at 100. */
-  count?: number;
-  /** Return templates older than this template id. */
-  before?: string;
+  /** Page size, 1–100. Default 25. */
+  limit?: number;
+  /** Cursor from a previous page's `nextCursor`. */
+  cursor?: string;
 }
 
 export interface AdminListAssetsParams extends RequestOverrides {
@@ -86,10 +56,10 @@ export interface AdminListAssetsParams extends RequestOverrides {
   channel?: 'amb';
   /** Only assets filling this rich-message slot. */
   usage?: RichAssetUsage;
-  /** Page size, capped at 100. */
-  count?: number;
-  /** Return assets older than this asset id. */
-  before?: string;
+  /** Page size, 1–100. Default 25. */
+  limit?: number;
+  /** Cursor from a previous page's `nextCursor`. */
+  cursor?: string;
 }
 
 export interface UploadRichAssetParams extends RequestOverrides {
@@ -111,15 +81,15 @@ export interface UploadRichAssetParams extends RequestOverrides {
 export class AdminTemplatesResource extends Resource {
   /** List templates in any state (draft, published, archived). */
   list(params: AdminListTemplatesParams = {}): Paginator<RichTemplateSummary, RichTemplateList> {
-    const fetchPage = (before?: string) =>
+    const fetchPage = (cursor?: string) =>
       this.http.request<RichTemplateList>({
         method: 'GET',
         path: `${ADMIN}/templates`,
         query: {
           status: params.status,
           templateType: params.templateType,
-          count: params.count,
-          before: before ?? params.before,
+          limit: params.limit,
+          cursor: cursor ?? params.cursor,
         },
         headers: params.headers,
         signal: params.signal,
@@ -129,7 +99,7 @@ export class AdminTemplatesResource extends Resource {
     return new Paginator({
       first: fetchPage(),
       fetchNext: (cursor) => fetchPage(cursor),
-      getItems: (page) => page.templates,
+      getItems: (page) => page.items,
       getCursor: (page) => page.nextCursor,
     });
   }
@@ -181,8 +151,8 @@ export class AdminTemplatesResource extends Resource {
   async delete(
     templateId: string,
     options: RequestOverrides = {},
-  ): Promise<Schemas['DeleteResult']> {
-    return this.http.request<Schemas['DeleteResult']>({
+  ): Promise<void> {
+    await this.http.request<void>({
       method: 'DELETE',
       path: `${ADMIN}/templates/${encodeURIComponent(templateId)}`,
       idempotent: true,
@@ -218,15 +188,15 @@ export class AdminTemplatesResource extends Resource {
 
   /** List rich-message assets in the library. */
   listAssets(params: AdminListAssetsParams = {}): Paginator<RichAssetItem, RichAssetList> {
-    const fetchPage = (before?: string) =>
+    const fetchPage = (cursor?: string) =>
       this.http.request<RichAssetList>({
         method: 'GET',
         path: `${ADMIN}/templates/assets`,
         query: {
           channel: params.channel,
           usage: params.usage,
-          count: params.count,
-          before: before ?? params.before,
+          limit: params.limit,
+          cursor: cursor ?? params.cursor,
         },
         headers: params.headers,
         signal: params.signal,
@@ -236,7 +206,7 @@ export class AdminTemplatesResource extends Resource {
     return new Paginator({
       first: fetchPage(),
       fetchNext: (cursor) => fetchPage(cursor),
-      getItems: (page) => page.assets,
+      getItems: (page) => page.items,
       getCursor: (page) => page.nextCursor,
     });
   }
@@ -267,8 +237,8 @@ export class AdminTemplatesResource extends Resource {
   async deleteAsset(
     assetId: string,
     options: RequestOverrides = {},
-  ): Promise<Schemas['DeleteResult']> {
-    return this.http.request<Schemas['DeleteResult']>({
+  ): Promise<void> {
+    await this.http.request<void>({
       method: 'DELETE',
       path: `${ADMIN}/templates/assets/${encodeURIComponent(assetId)}`,
       idempotent: true,

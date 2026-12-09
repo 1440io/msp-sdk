@@ -4,7 +4,10 @@ import { stubFetch } from './helpers.js';
 
 function client(responses: Parameters<typeof stubFetch>[0]) {
   const stub = stubFetch(responses);
-  return { ...stub, client: new MspClient({ token: 'jwt', fetch: stub.fetch }) };
+  return {
+    ...stub,
+    client: new MspClient({ token: 'jwt', organizationId: 'org-1', fetch: stub.fetch }),
+  };
 }
 
 const conversation = (id: string) => ({
@@ -14,7 +17,7 @@ const conversation = (id: string) => ({
   lastName: null,
   email: null,
   optedOut: false,
-  channelPlatform: 'amb',
+  channel: 'amb',
   channelAddress: 'urn:mbid:x',
   status: 'bot',
   intentId: null,
@@ -25,12 +28,12 @@ const conversation = (id: string) => ({
 describe('pagination', () => {
   it('follows nextCursor across pages when iterated', async () => {
     const { client: c, requests } = client([
-      { body: { conversations: [conversation('a'), conversation('b')], nextCursor: 'cur-2' } },
-      { body: { conversations: [conversation('c')], nextCursor: null } },
+      { body: { items: [conversation('a'), conversation('b')], nextCursor: 'cur-2' } },
+      { body: { items: [conversation('c')], nextCursor: null } },
     ]);
 
     const ids: string[] = [];
-    for await (const item of c.conversations.list({ count: 2 })) ids.push(item.id);
+    for await (const item of c.conversations.list({ limit: 2 })) ids.push(item.id);
 
     expect(ids).toEqual(['a', 'b', 'c']);
     expect(new URL(requests[1]!.url).searchParams.get('cursor')).toBe('cur-2');
@@ -38,19 +41,19 @@ describe('pagination', () => {
 
   it('fetches only the first page when awaited', async () => {
     const { client: c, requests } = client([
-      { body: { conversations: [conversation('a')], nextCursor: 'cur-2' } },
+      { body: { items: [conversation('a')], nextCursor: 'cur-2' } },
     ]);
 
     const page = await c.conversations.list();
 
-    expect(page.conversations).toHaveLength(1);
+    expect(page.items).toHaveLength(1);
     expect(page.nextCursor).toBe('cur-2');
     expect(requests).toHaveLength(1);
   });
 
   it('stops early when toArray is given a limit', async () => {
     const { client: c, requests } = client([
-      { body: { conversations: [conversation('a'), conversation('b')], nextCursor: 'cur-2' } },
+      { body: { items: [conversation('a'), conversation('b')], nextCursor: 'cur-2' } },
     ]);
 
     const items = await c.conversations.list().toArray(2);
@@ -59,9 +62,9 @@ describe('pagination', () => {
     expect(requests).toHaveLength(1);
   });
 
-  it('stops when nextCursor is null on a before-paginated list', async () => {
+  it('stops when nextCursor is null', async () => {
     const { client: c, requests } = client([
-      { body: { templates: [{ id: 't1' }], nextCursor: null } },
+      { body: { items: [{ id: 't1' }], nextCursor: null } },
     ]);
 
     const all = await c.templates.list().toArray();
@@ -70,16 +73,16 @@ describe('pagination', () => {
     expect(requests).toHaveLength(1);
   });
 
-  it('follows before-pagination while nextCursor is present', async () => {
+  it('follows the cursor on every list, templates included', async () => {
     const { client: c, requests } = client([
-      { body: { templates: [{ id: 't1' }], nextCursor: 't1' } },
-      { body: { templates: [{ id: 't2' }], nextCursor: null } },
+      { body: { items: [{ id: 't1' }], nextCursor: 't1' } },
+      { body: { items: [{ id: 't2' }], nextCursor: null } },
     ]);
 
     const all = await c.templates.list().toArray();
 
     expect(all.map((t) => t.id)).toEqual(['t1', 't2']);
-    expect(new URL(requests[1]!.url).searchParams.get('before')).toBe('t1');
+    expect(new URL(requests[1]!.url).searchParams.get('cursor')).toBe('t1');
   });
 });
 
@@ -93,7 +96,7 @@ describe('messaging', () => {
       conversationId: 'conv-1',
       body: 'Hello',
       subject: 'Order 12',
-      attachmentIds: ['att-1'],
+      mediaAssetIds: ['att-1'],
     });
 
     const body = JSON.parse(requests[0]!.body!) as Record<string, any>;
@@ -102,10 +105,33 @@ describe('messaging', () => {
     // Flat in this spec revision — previously nested under `message`.
     expect(body.body).toBe('Hello');
     expect(body.subject).toBe('Order 12');
-    expect(body.attachmentIds).toEqual(['att-1']);
+    expect(body.mediaAssetIds).toEqual(['att-1']);
     expect(body.requestMessageId).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
+  });
+
+  it('sends attachments with no text at all', async () => {
+    const { client: c, requests } = client([{ body: { messageId: 'm-2' } }]);
+
+    await c.messaging.sendText({
+      conversationId: 'conv-1',
+      mediaAssetIds: ['asset-1'],
+    });
+
+    const body = JSON.parse(requests[0]!.body as string) as Record<string, unknown>;
+    expect(body['body']).toBeUndefined();
+    expect(body['mediaAssetIds']).toEqual(['asset-1']);
+  });
+
+  it('refuses a send with neither text nor attachments', async () => {
+    const { client: c, requests } = client([]);
+
+    // Caught here rather than after a round trip: the API rejects it anyway.
+    await expect(c.messaging.sendText({ conversationId: 'conv-1' })).rejects.toThrow(
+      /non-empty `body`/,
+    );
+    expect(requests).toHaveLength(0);
   });
 
   it('honours a caller-supplied idempotency key', async () => {
@@ -322,33 +348,111 @@ describe('messaging invitations', () => {
     expect(JSON.parse(requests[0]!.body!).requestMessageId).toMatch(/^[0-9a-f-]{36}$/i);
   });
 
-  it('paginates over messagingInvitations', async () => {
+  it('paginates over invitations', async () => {
     const { client: c } = client([
-      { body: { messagingInvitations: [{ id: 'a' }, { id: 'b' }], nextCursor: null } },
+      { body: { items: [{ id: 'a' }, { id: 'b' }], nextCursor: null } },
     ]);
 
     const all = await c.invitations.list().toArray();
 
     expect(all.map((i) => (i as { id: string }).id)).toEqual(['a', 'b']);
   });
+
+  // Creating and reading live on different paths — an easy thing to get wrong,
+  // and a 404 is the only thing that tells you.
+  it('creates on /messaging/invitation and reads from /messaging-invitations', async () => {
+    const { client: c, requests } = client([
+      { body: { messagingInvitationId: 'inv-3', duplicate: false } },
+      { body: { id: 'inv-3', status: 'submitted' } },
+      { body: { items: [], nextCursor: null } },
+    ]);
+
+    await c.invitations.create({ phoneNumber: '+15551234567' });
+    await c.invitations.get('inv-3');
+    await c.invitations.list();
+
+    expect(new URL(requests[0]!.url).pathname).toBe('/api/v0/messaging/invitation');
+    expect(new URL(requests[1]!.url).pathname).toBe('/api/v0/messaging-invitations/inv-3');
+    expect(new URL(requests[2]!.url).pathname).toBe('/api/v0/messaging-invitations');
+  });
+});
+
+describe('conversation history', () => {
+  it('reads messages from their own route, not the conversation', async () => {
+    const { client: c, requests } = client([
+      { body: conversation('c1') },
+      { body: { items: [], nextCursor: null } },
+    ]);
+
+    await c.conversations.get('c1');
+    await c.conversations.messages('c1', { limit: 10 });
+
+    expect(new URL(requests[0]!.url).pathname).toBe('/api/v0/conversations/c1');
+    expect(new URL(requests[1]!.url).pathname).toBe('/api/v0/conversations/c1/messages');
+    expect(new URL(requests[1]!.url).searchParams.get('limit')).toBe('10');
+  });
+
+  it('pages through history with the cursor', async () => {
+    const { client: c, requests } = client([
+      { body: { items: [{ id: 'm2' }], nextCursor: 'cur-2' } },
+      { body: { items: [{ id: 'm1' }], nextCursor: null } },
+    ]);
+
+    const all = await c.conversations.messages('c1').toArray();
+
+    // Newest first, as the route returns them — not transcript order.
+    expect(all.map((m) => (m as { id: string }).id)).toEqual(['m2', 'm1']);
+    expect(new URL(requests[1]!.url).searchParams.get('cursor')).toBe('cur-2');
+  });
+});
+
+describe('access', () => {
+  it('reads the tier and permissions for the scoped organization', async () => {
+    const { client: c, requests } = client([
+      { body: { tier: 'admin', permissionKeys: ['SendMessages', 'RequestAgent'] } },
+    ]);
+
+    const access = await c.access.get();
+
+    expect(new URL(requests[0]!.url).pathname).toBe('/api/v0/access');
+    expect(access.tier).toBe('admin');
+  });
+
+  it('answers whether every named permission is held', async () => {
+    const { client: c } = client([
+      { body: { tier: 'member', permissionKeys: ['SendMessages', 'ViewConversations'] } },
+      { body: { tier: 'member', permissionKeys: ['SendMessages', 'ViewConversations'] } },
+    ]);
+
+    await expect(c.access.has(['SendMessages'])).resolves.toBe(true);
+    await expect(c.access.has(['SendMessages', 'RequestAgent'])).resolves.toBe(false);
+  });
 });
 
 describe('media', () => {
-  it('sends upload metadata as headers alongside the raw bytes', async () => {
+  it('names the file in the query string and the rest in headers', async () => {
     const { client: c, requests } = client([{ body: { mediaAssetId: 'asset-1' } }]);
 
     await c.media.upload({
       body: new Uint8Array([1, 2, 3, 4]),
       filename: 'photo.jpg',
       contentType: 'image/jpeg',
-      targetChannel: 'amb',
     });
 
+    // The route reads the name from the query string; a header is ignored and
+    // the request 400s for a missing parameter.
+    expect(new URL(requests[0]!.url).searchParams.get('filename')).toBe('photo.jpg');
     const headers = requests[0]!.headers;
-    expect(headers['x-original-filename']).toBe('photo.jpg');
     expect(headers['content-type']).toBe('image/jpeg');
-    expect(headers['x-target-channel']).toBe('amb');
     expect(headers['content-length']).toBe('4');
+  });
+
+  it('percent-encodes a file name that needs it', async () => {
+    const { client: c, requests } = client([{ body: { mediaAssetId: 'asset-2' } }]);
+
+    await c.media.upload({ body: new Uint8Array([1]), filename: 'holiday photo &.png' });
+
+    expect(new URL(requests[0]!.url).searchParams.get('filename')).toBe('holiday photo &.png');
   });
 
   it('rejects an oversized asset before uploading it', async () => {

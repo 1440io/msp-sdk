@@ -3,7 +3,7 @@ import { MemoryReplayCache, WebhookReceiver } from '../src/index.js';
 import { createFetchWebhookHandler } from '../src/adapters/fetch.js';
 import { createLambdaWebhookHandler } from '../src/adapters/lambda.js';
 import { createExpressWebhookHandler } from '../src/adapters/express.js';
-import { buildDelivery, makeSecret, messageReceivedEvent } from './helpers.js';
+import { DELIVERY_ID, buildDelivery, makeSecret, messageReceivedEvent } from './helpers.js';
 
 const SECRET = makeSecret(1);
 
@@ -20,7 +20,7 @@ describe('WebhookReceiver', () => {
 
     expect(result.status).toBe(200);
     expect(onMessage).toHaveBeenCalledOnce();
-    expect(onMessage.mock.calls[0]![1]).toMatchObject({ id: messageReceivedEvent.eventId });
+    expect(onMessage.mock.calls[0]![1]).toMatchObject({ id: DELIVERY_ID });
     expect(onInvitation).not.toHaveBeenCalled();
   });
 

@@ -41,7 +41,7 @@ async function remove(kind: string, id: string, name: string, fn: () => Promise<
 // archived, and an archived one has nowhere further to go.
 for (const status of ['draft', 'published', 'archived'] as const) {
   const templates = await client.admin.templates
-    .list({ status, count: 100 })
+    .list({ status, limit: 100 })
     .toArray(500)
     .catch(() => []);
 
@@ -63,7 +63,7 @@ for (const status of ['draft', 'published', 'archived'] as const) {
   }
 }
 
-const assets = await client.admin.templates.listAssets({ count: 100 }).toArray(500).catch(() => []);
+const assets = await client.admin.templates.listAssets({ limit: 100 }).toArray(500).catch(() => []);
 for (const asset of assets) {
   if (!asset.displayName.startsWith(RESOURCE_PREFIX)) continue;
   await remove('asset', asset.id, asset.displayName, () =>

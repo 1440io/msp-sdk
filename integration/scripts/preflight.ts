@@ -13,20 +13,25 @@ if (!hasCredentials) {
 }
 
 console.log(`\n1440 MSP integration preflight — run ${RUN_ID}`);
-console.log(`  host: ${env.baseUrl}\n`);
+console.log(`  host: ${env.baseUrl}`);
+console.log(`  organization: ${env.organizationId ?? '(unset — every call will 400)'}\n`);
 
-const client = new MspClient({ apiKey: env.apiKey!, baseUrl: env.baseUrl });
+const client = new MspClient({
+  apiKey: env.apiKey!,
+  organizationId: env.organizationId!,
+  baseUrl: env.baseUrl,
+});
 
-const token = await client.auth.exchangeIntegrationToken(env.apiKey!).catch((error: unknown) => {
+const access = await client.access.get().catch((error: unknown) => {
   console.error(
-    `✗ Token exchange failed: ${isMspApiError(error) ? `${error.status} ${error.message}` : String(error)}`,
+    `✗ Access check failed: ${isMspApiError(error) ? `${error.status} ${error.message}` : String(error)}`,
   );
   process.exit(1);
 });
 
-console.log(`${check(true)} API key exchanges for a JWT (expires ${token.expiresAt})`);
-console.log(`  tier: ${token.grant.tier}`);
-console.log(`  permissions: ${token.grant.permissionKeys?.join(', ') || '(none listed)'}`);
+console.log(`${check(true)} key authenticates in organization ${env.organizationId}`);
+console.log(`  tier: ${access.tier}`);
+console.log(`  permissions: ${access.permissionKeys?.join(', ') || '(none listed)'}`);
 
 const settings = await client.admin.settings().catch(() => undefined);
 if (settings) {
@@ -39,7 +44,7 @@ if (settings) {
 const channels = await client.channels.list().catch(() => []);
 console.log(`  channels: ${channels.map((c) => `${c.platform}`).join(', ') || '(none)'}`);
 
-const conversations = await client.conversations.list({ count: 1 }).catch(() => undefined);
+const conversations = await client.conversations.list({ limit: 1 }).catch(() => undefined);
 console.log(`  conversations reachable: ${conversations ? 'yes' : 'no'}`);
 
 console.log('\nTiers enabled for this run:');
@@ -61,12 +66,12 @@ console.log(`  ${check(!!env.integrationId)} delivery-log tests`);
 console.log(`  ${check(env.webhookLive)} live webhook test (port ${env.webhookPort})`);
 
 if (env.conversationId) {
-  const target = await client.conversations.get(env.conversationId, { count: 1 }).catch(() => undefined);
+  const target = await client.conversations.get(env.conversationId).catch(() => undefined);
   if (!target) {
     console.warn(`\n⚠ MSP_TEST_CONVERSATION_ID ${env.conversationId} is not readable — send tests will fail.`);
   } else {
     const name = [target.firstName, target.lastName].filter(Boolean).join(' ') || '(unnamed)';
-    console.log(`\n  send target: ${name} · ${target.channelPlatform} · status ${target.status}`);
+    console.log(`\n  send target: ${name} · ${target.channel} · status ${target.status}`);
     if (target.optedOut) console.warn('  ⚠ this customer has opted out of messaging');
   }
 }

@@ -49,10 +49,10 @@ const receiver = new WebhookReceiver({
       );
     },
     'messaging_invitation.updated': (event, context) => {
-      const { messagingInvitationId, status, reasonCode } = event.messagingInvitation;
+      const { messagingInvitationId, status } = event.messagingInvitation;
       console.log(
         `✓ messaging_invitation.updated ${context.id}\n` +
-          `    ${messagingInvitationId} → ${status}${reasonCode ? ` (${reasonCode})` : ''}` +
+          `    ${messagingInvitationId} → ${status}` +
           (event.conversationId ? ` · conversation ${event.conversationId}` : ''),
       );
     },

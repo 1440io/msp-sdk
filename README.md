@@ -25,9 +25,12 @@ npm install @1440io/msp-webhooks
 ```ts
 import { MspClient } from '@1440io/msp-api';
 
-const client = new MspClient({ apiKey: process.env.MSP_API_KEY! });
+const client = new MspClient({
+  apiKey: process.env.MSP_API_KEY!,
+  organizationId: process.env.MSP_ORGANIZATION_ID!,
+});
 
-for await (const conversation of client.conversations.list({ status: 'active' })) {
+for await (const conversation of client.conversations.list({ status: 'bot' })) {
   await client.messaging.sendText({
     conversationId: conversation.id,
     body: 'Thanks for reaching out — an agent is on the way.',

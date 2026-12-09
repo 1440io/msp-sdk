@@ -4,8 +4,6 @@ import type {
   InboundPaymentResponse,
   InboundContentOfKind,
   InboundMessage,
-  InboundMessageRedacted,
-  InboundMessageVisible,
   WebhookMessageReceivedEvent,
 } from '@1440io/msp-types';
 
@@ -25,19 +23,29 @@ export function contentOf(message: InboundMessage): InboundContent | null {
   return message.content;
 }
 
+/** An inbound message whose body was withheld — a private form response. */
+export type RedactedInboundMessage = InboundMessage & { redacted: true; content: null };
+
+/** An inbound message whose body was delivered. */
+export type VisibleInboundMessage = InboundMessage & {
+  content: NonNullable<InboundContent>;
+};
+
 /**
  * Narrow to a message whose body was withheld — a private form response.
  *
- * `redacted` and `content` move together in this spec revision, so this also
- * tells the compiler that `content` is null.
+ * The spec folded the old visible/redacted union into one shape, so this is
+ * now a structural predicate rather than a discriminated narrowing. Its
+ * contract is unchanged: `redacted` and `content` still move together, and
+ * attachments stay readable either way.
  */
-export function isRedacted(message: InboundMessage): message is InboundMessageRedacted {
+export function isRedacted(message: InboundMessage): message is RedactedInboundMessage {
   return message.redacted === true;
 }
 
 /** Narrow to a message whose body was delivered, making `content` non-null. */
-export function isVisible(message: InboundMessage): message is InboundMessageVisible {
-  return message.redacted === false;
+export function isVisible(message: InboundMessage): message is VisibleInboundMessage {
+  return message.redacted !== true && message.content != null;
 }
 
 /** Narrow content to one `kind`. */

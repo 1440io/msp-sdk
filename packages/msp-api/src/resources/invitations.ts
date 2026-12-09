@@ -9,8 +9,8 @@ import { Paginator } from '../pagination.js';
 import { Resource, type RequestOverrides } from './base.js';
 
 export interface ListInvitationsParams extends RequestOverrides {
-  /** Page size. Default 25, capped at 100. */
-  count?: number;
+  /** Page size, 1–100. Default 25. */
+  limit?: number;
   /** Cursor from a previous page's `nextCursor`. */
   cursor?: string;
   /** Only invitations in this status. */
@@ -52,9 +52,13 @@ export interface CreateInvitationParams extends RequestOverrides {
 /**
  * Messaging invitations — reaching a customer first.
  *
- * Creation is asynchronous: an invitation starts at `submitting` and settles on
- * `accepted`, `declined`, `provider_rejected`, or `error`. Watch the
- * `messaging_invitation.updated` webhook rather than polling where you can.
+ * Creation is asynchronous: a stored invitation starts at `submitted` and
+ * settles on `accepted` or `declined`. A submission Apple refuses raises an
+ * error instead of being stored, so there is no failed-invitation status to
+ * poll for. Watch the `messaging_invitation.updated` webhook where you can.
+ *
+ * Note the paths: invitations are created under `/messaging/invitation`
+ * (singular) but read from `/messaging-invitations` at the top level.
  */
 export class InvitationsResource extends Resource {
   /** List invitations, newest first. */
@@ -62,8 +66,8 @@ export class InvitationsResource extends Resource {
     const fetchPage = (cursor?: string) =>
       this.http.request<MessagingInvitationList>({
         method: 'GET',
-        path: '/api/v0/messaging/invitations',
-        query: { count: params.count, cursor: cursor ?? params.cursor, status: params.status },
+        path: '/api/v0/messaging-invitations',
+        query: { limit: params.limit, cursor: cursor ?? params.cursor, status: params.status },
         headers: params.headers,
         signal: params.signal,
         timeoutMs: params.timeoutMs,
@@ -72,7 +76,7 @@ export class InvitationsResource extends Resource {
     return new Paginator({
       first: fetchPage(),
       fetchNext: (cursor) => fetchPage(cursor),
-      getItems: (page) => page.messagingInvitations,
+      getItems: (page) => page.items,
       getCursor: (page) => page.nextCursor,
     });
   }
@@ -80,10 +84,10 @@ export class InvitationsResource extends Resource {
   /**
    * Invite a customer into a conversation by phone number.
    *
-   * Returns `{ messageId, duplicate }` rather than the invitation itself —
-   * `messageId` **is** the invitation id, so pass it to {@link get} to read the
-   * status. `duplicate: true` means this replayed a persisted invitation, not
-   * that the customer accepted anything.
+   * Returns `{ messagingInvitationId, duplicate }` rather than the invitation
+   * itself — pass the id to {@link get} to read the status. `duplicate: true`
+   * means this replayed a persisted invitation, not that the customer accepted
+   * anything.
    *
    * Acceptance is asynchronous: watch `messaging_invitation.updated`, or poll
    * {@link get} until {@link isTerminalInvitationStatus}.
@@ -92,7 +96,7 @@ export class InvitationsResource extends Resource {
     const { signal, timeoutMs, headers, requestMessageId, ...rest } = params;
     return this.http.request<MessagingInvitationCreateResult>({
       method: 'POST',
-      path: '/api/v0/messaging/invitations',
+      path: '/api/v0/messaging/invitation',
       body: {
         channel: 'amb',
         purpose: 'connect',
@@ -113,7 +117,7 @@ export class InvitationsResource extends Resource {
   ): Promise<MessagingInvitation> {
     return this.http.request<MessagingInvitation>({
       method: 'GET',
-      path: `/api/v0/messaging/invitations/${encodeURIComponent(messagingInvitationId)}`,
+      path: `/api/v0/messaging-invitations/${encodeURIComponent(messagingInvitationId)}`,
       headers: options.headers,
       signal: options.signal,
       timeoutMs: options.timeoutMs,

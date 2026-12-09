@@ -25,19 +25,4 @@ describeApi('channels', () => {
     }
   });
 
-  it('exposes the same channels through the admin route', async () => {
-    const client = testClient();
-
-    const [runtime, admin] = await Promise.all([
-      client.channels.list(),
-      client.admin.channels.list().catch(() => null), // admin tier may be absent
-    ]);
-
-    if (admin === null) {
-      console.log('   admin channel list not permitted for this integration — skipped comparison');
-      return;
-    }
-    assertEachMatchesSchema('AdminOrganizationChannel', admin, 'GET /api/v0/admin/organization/channels');
-    expect(admin.length).toBeGreaterThanOrEqual(runtime.length);
-  });
 });

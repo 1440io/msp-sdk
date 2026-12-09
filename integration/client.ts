@@ -3,16 +3,17 @@ import { env, hasCredentials } from './env.ts';
 
 let shared: MspClient | undefined;
 
-/**
- * The client every test shares, so one token is minted for the whole run
- * rather than one per file.
- */
+/** The client every test shares. */
 export function testClient(): MspClient {
   if (!hasCredentials) {
     throw new Error('MSP_API_KEY is not set — this test should have been skipped');
   }
+  if (!env.organizationId) {
+    throw new Error('MSP_ORGANIZATION_ID is not set — every call needs it as x-organization-id');
+  }
   shared ??= new MspClient({
     apiKey: env.apiKey!,
+    organizationId: env.organizationId,
     baseUrl: env.baseUrl,
     userAgent: '@1440io/msp-api integration-tests',
     // Live tests should surface a flaky API rather than paper over it, but a

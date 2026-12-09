@@ -22,19 +22,19 @@ function draftDefinition() {
 
 describeApi('templates: reading published templates', () => {
   it('lists published templates in the documented envelope', async () => {
-    const page = await testClient().templates.list({ count: 5 });
+    const page = await testClient().templates.list({ limit: 5 });
 
     assertMatchesSchema('RichTemplateList', page, 'GET /api/v0/templates');
-    assertEachMatchesSchema('RichTemplateSummary', page.templates, 'templates');
+    assertEachMatchesSchema('RichTemplateSummary', page.items, 'templates');
     console.log(
-      `   ${page.templates.length} published template(s), nextCursor=${page.nextCursor}`,
+      `   ${page.items.length} published template(s), nextCursor=${page.nextCursor}`,
     );
   });
 
   it('only lists templates that are actually published', async () => {
-    const page = await testClient().templates.list({ count: 25 });
+    const page = await testClient().templates.list({ limit: 25 });
 
-    for (const template of page.templates) {
+    for (const template of page.items) {
       // The v0 route is the sending surface; a draft here would be sendable
       // before it was ever published.
       expect(template.status).toBe('published');
@@ -43,8 +43,8 @@ describeApi('templates: reading published templates', () => {
 
   it('gets one published template with its definition and readiness', async () => {
     const client = testClient();
-    const page = await client.templates.list({ count: 1 });
-    const summary = page.templates[0];
+    const page = await client.templates.list({ limit: 1 });
+    const summary = page.items[0];
 
     if (!summary) {
       console.log('   no published templates — detail test skipped');
@@ -62,9 +62,9 @@ describeApi('templates: reading published templates', () => {
 
   it('reports blocked readiness with machine-readable reasons', async () => {
     const client = testClient();
-    const page = await client.templates.list({ count: 10 });
+    const page = await client.templates.list({ limit: 10 });
 
-    for (const summary of page.templates.slice(0, 5)) {
+    for (const summary of page.items.slice(0, 5)) {
       const detail = await client.templates.get(summary.id);
       for (const readiness of detail.readiness) {
         if (readiness.status !== 'blocked') continue;
@@ -87,7 +87,7 @@ describeApi('templates: admin listing', () => {
     const client = testClient();
 
     for (const status of RICH_TEMPLATE_STATUSES) {
-      const page = await client.admin.templates.list({ status, count: 5 }).catch((error: unknown) => {
+      const page = await client.admin.templates.list({ status, limit: 5 }).catch((error: unknown) => {
         if (isMspApiError(error) && error.status === 403) return null;
         throw error;
       });
@@ -96,13 +96,13 @@ describeApi('templates: admin listing', () => {
         return;
       }
       assertMatchesSchema('RichTemplateList', page, `status=${status}`);
-      for (const template of page.templates) expect(template.status).toBe(status);
+      for (const template of page.items) expect(template.status).toBe(status);
     }
   });
 
   it('lists rich assets with their channel and usage', async () => {
     const page = await testClient()
-      .admin.templates.listAssets({ count: 5 })
+      .admin.templates.listAssets({ limit: 5 })
       .catch((error: unknown) => {
         if (isMspApiError(error) && error.status === 403) return null;
         throw error;
@@ -110,7 +110,7 @@ describeApi('templates: admin listing', () => {
     if (!page) return;
 
     assertMatchesSchema('RichAssetList', page, 'GET /admin/businesses/templates/assets');
-    assertEachMatchesSchema('RichAssetItem', page.assets, 'assets');
+    assertEachMatchesSchema('RichAssetItem', page.items, 'assets');
   });
 });
 
@@ -136,8 +136,8 @@ describeWrites('templates: draft lifecycle', () => {
       expect(fetched.status).toBe('draft');
 
       // A fresh draft must not be visible on the sending surface yet.
-      const published = await client.templates.list({ count: 100 });
-      expect(published.templates.some((t) => t.id === templateId)).toBe(false);
+      const published = await client.templates.list({ limit: 100 });
+      expect(published.items.some((t) => t.id === templateId)).toBe(false);
 
       const edited = await client.admin.templates.update(templateId, {
         name,

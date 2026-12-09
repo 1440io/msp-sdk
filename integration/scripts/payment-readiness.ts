@@ -28,8 +28,7 @@ if (!env.conversationId) {
 
 const client = new MspClient({ apiKey: env.apiKey!, baseUrl: env.baseUrl });
 
-const token = await client.auth.exchangeIntegrationToken(env.apiKey!);
-const granted = (token.grant.permissionKeys ?? []).includes('RequestPayments');
+const granted = await client.access.has(['RequestPayments']);
 const settings = await client.admin.settings().catch(() => undefined);
 
 console.log(`\nApple Pay readiness — ${env.baseUrl}`);

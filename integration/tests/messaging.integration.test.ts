@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { isMspApiError, uuidv7 } from '@1440io/msp-api';
+import { MspConfigError, isMspApiError, uuidv7 } from '@1440io/msp-api';
 import { describeApi, describeSend } from '../gates.ts';
 import { env, RUN_ID } from '../env.ts';
 import { testClient } from '../client.ts';
@@ -81,13 +81,12 @@ describeSend('messaging: real outbound sends', () => {
       body: png,
       filename: 'integration-test-pixel.png',
       contentType: 'image/png',
-      targetChannel: 'amb',
     });
 
     const result = await client.messaging.sendText({
       conversationId: env.conversationId!,
       body: `${stamp()} Attachment check.`,
-      attachmentIds: [mediaAssetId],
+      mediaAssetIds: [mediaAssetId],
     });
 
     assertMatchesSchema('SendMessageResult', result, 'send with attachment');
@@ -105,21 +104,21 @@ describeSend('messaging: real outbound sends', () => {
 
     // Give the write a moment to land in the read model.
     await new Promise((resolve) => setTimeout(resolve, 2000));
-    const detail = await client.conversations.get(env.conversationId!, { count: 25 });
+    const detail = await client.conversations.messages(env.conversationId!, { limit: 25 }).items();
 
-    expect(detail.messages.some((message) => message.id === sent.messageId)).toBe(true);
+    expect(detail.some((message) => message.id === sent.messageId)).toBe(true);
   });
 
   it('sends from a published template when one is ready on the channel', async () => {
     const client = testClient();
-    const conversation = await client.conversations.get(env.conversationId!, { count: 1 });
-    const page = await client.templates.list({ count: 25 });
+    const conversation = await client.conversations.get(env.conversationId!);
+    const page = await client.templates.list({ limit: 25 });
 
     let chosen: { id: string; variables: Record<string, string> } | undefined;
-    for (const summary of page.templates) {
+    for (const summary of page.items) {
       const detail = await client.templates.get(summary.id);
       const ready = detail.readiness.some(
-        (r) => r.channel === conversation.channelPlatform && r.status === 'ready',
+        (r) => r.channel === conversation.channel && r.status === 'ready',
       );
       if (!ready) continue;
       if (detail.definition.mode !== 'canonical') continue;
@@ -152,9 +151,28 @@ describeSend('messaging: real outbound sends', () => {
 });
 
 describeApi('messaging: rejections that must not send anything', () => {
-  it('rejects a send with an empty body', async () => {
+  it('rejects an empty send before it reaches the network', async () => {
+    // A body of whitespace with no attachments is nothing to send. The client
+    // refuses it locally, so the real conversation never sees the attempt.
     const error = await testClient()
-      .messaging.sendText({ conversationId: env.conversationId ?? 'unused', body: '' })
+      .messaging.sendText({ conversationId: env.conversationId ?? 'unused', body: '   ' })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(MspConfigError);
+  });
+
+  it('rejects a whitespace-only body at the API too', async () => {
+    // Belt and braces: the server is the one that has to hold this line, so
+    // reach past the client guard with a body it will forward.
+    const error = await testClient()
+      .messaging.send(
+        {
+          requestMessageId: uuidv7(),
+          conversationId: env.conversationId ?? 'unused',
+          type: 'text',
+          body: ' ',
+        } as never,
+      )
       .catch((e: unknown) => e);
 
     expect(isMspApiError(error)).toBe(true);

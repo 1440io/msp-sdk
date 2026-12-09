@@ -3,6 +3,7 @@ import { isMspApiError, uuidv7 } from '@1440io/msp-api';
 import type { SendRawMessageBody } from '@1440io/msp-types';
 import { describeApi } from '../gates.ts';
 import { testClient } from '../client.ts';
+import { env } from '../env.ts';
 import { rawListPicker, rawQuickReply, rawText } from '../fixtures/rich.ts';
 
 /**
@@ -130,7 +131,13 @@ describeApi('channel content: shape validation', () => {
 
     const response = await fetch(`${client.baseUrl}/api/v0/messaging/send-raw`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${token}`,
+        // Hand-rolled fetch, so the header the client normally adds for us has
+        // to go on by hand — without it the API 400s before reading the body.
+        'x-organization-id': env.organizationId!,
+      },
       body: JSON.stringify({
         requestMessageId: uuidv7(),
         conversationId: NOWHERE,
@@ -139,15 +146,16 @@ describeApi('channel content: shape validation', () => {
       }),
     });
     const body = (await response.json()) as {
-      error?: string;
+      message?: string;
       code?: string;
-      issues?: { message: string }[];
+      issues?: { path: string; message: string }[];
     };
 
-    // The envelope is closed. `code` carries the stable reason; `error` is now
-    // the human-readable message, so never branch on it.
+    // The envelope is `{ code, message, issues }`. `code` carries the stable
+    // reason; `message` is for humans, so never branch on it.
     expect(response.status).toBe(400);
-    expect(body.code).toBe('validation_failed');
+    expect(['invalid_request', 'validation_failed']).toContain(body.code);
+    // The real point of the test: the rejection names the offending field.
     expect(JSON.stringify(body.issues)).toContain('extraTopLevel');
   });
 

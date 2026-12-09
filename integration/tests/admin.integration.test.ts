@@ -33,23 +33,6 @@ describeApi('admin: organization', () => {
     expect(typeof settings.id).toBe('string');
     console.log(`   business: ${settings.name} (${settings.slug})`);
   });
-
-  it('lists connected channels', async () => {
-    const channels = await ifPermitted('channels', () =>
-      testClient().admin.channels.list({ count: 10 }),
-    );
-    if (!channels) return;
-
-    assertEachMatchesSchema('AdminOrganizationChannel', channels, 'GET /admin/organization/channels');
-    expect(channels.length).toBeLessThanOrEqual(10);
-  });
-
-  it('reports TikTok channel status', async () => {
-    const status = await ifPermitted('tiktok', () => testClient().admin.channels.tiktokStatus());
-    if (!status) return;
-
-    assertMatchesSchema('TikTokChannelStatus', status, 'GET /admin/businesses/channels/tiktok');
-  });
 });
 
 describeApi('admin: retired surface', () => {
@@ -58,7 +41,20 @@ describeApi('admin: retired surface', () => {
 
     // These were removed deliberately. The server still answers some of them,
     // but they are outside the published surface and may be withdrawn.
-    for (const gone of ['context', 'listMembers', 'listSandboxes', 'integrations', 'permissions']) {
+    //
+    // `channels` went in 0.8.0 with the spec revision that dropped
+    // /admin/organization/channels and its TikTok sibling. Both still answer
+    // 403 rather than 404, so they are routed but undocumented — a deliberate
+    // withdrawal, confirmed with the API owner, not an oversight in the spec.
+    // Use `client.channels.list()` for the runtime channel list instead.
+    for (const gone of [
+      'context',
+      'listMembers',
+      'listSandboxes',
+      'integrations',
+      'permissions',
+      'channels',
+    ]) {
       expect(gone in admin, `admin.${gone} should have been removed`).toBe(false);
     }
   });

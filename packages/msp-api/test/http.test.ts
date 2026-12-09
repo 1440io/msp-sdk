@@ -12,21 +12,27 @@ function client(responses: Parameters<typeof stubFetch>[0], options = {}) {
   const stub = stubFetch(responses);
   return {
     ...stub,
-    client: new MspClient({ token: 'jwt', fetch: stub.fetch, ...options }),
+    client: new MspClient({
+      token: 'jwt',
+      organizationId: '0190f3f0-0000-7000-8000-0000000000aa',
+      fetch: stub.fetch,
+      ...options,
+    }),
   };
 }
 
 describe('request building', () => {
   it('serializes query parameters and drops undefined ones', async () => {
-    const { client: c, requests } = client([{ body: { conversations: [], nextCursor: null } }]);
+    const { client: c, requests } = client([{ body: { items: [], nextCursor: null } }]);
 
-    await c.conversations.list({ count: 50, status: 'active', platform: undefined });
+    await c.conversations.list({ limit: 50, status: 'bot' });
 
     const url = new URL(requests[0]!.url);
     expect(url.pathname).toBe('/api/v0/conversations');
-    expect(url.searchParams.get('count')).toBe('50');
-    expect(url.searchParams.get('status')).toBe('active');
-    expect(url.searchParams.has('platform')).toBe(false);
+    expect(url.searchParams.get('limit')).toBe('50');
+    expect(url.searchParams.get('status')).toBe('bot');
+    expect(url.searchParams.has('cursor')).toBe(false);
+    expect(url.searchParams.has('optedOut')).toBe(false);
   });
 
   it('encodes path parameters', async () => {
@@ -41,7 +47,7 @@ describe('request building', () => {
 describe('error mapping', () => {
   it('maps status codes onto typed errors and keeps the envelope', async () => {
     const { client: c } = client([
-      { status: 404, body: { error: 'Conversation not found for this business' } },
+      { status: 404, body: { code: 'not_found', message: 'Conversation not found for this organization' } },
     ]);
 
     const error = await c.conversations.get('missing').catch((e: unknown) => e);
@@ -49,7 +55,7 @@ describe('error mapping', () => {
     expect(error).toBeInstanceOf(MspNotFoundError);
     expect(isMspApiError(error) && error.status).toBe(404);
     expect(isMspApiError(error) && error.message).toContain(
-      'Conversation not found for this business',
+      'Conversation not found for this organization',
     );
   });
 
@@ -91,8 +97,8 @@ describe('retries', () => {
   it('retries a GET through a 500 and returns the eventual success', async () => {
     const { client: c, requests } = client(
       [
-        { status: 500, body: { error: 'boom' } },
-        { body: { channels: [{ id: 'c1', platform: 'amb', externalId: 'x' }] } },
+        { status: 500, body: { message: 'boom' } },
+        { body: { items: [{ id: 'c1', platform: 'amb', externalId: 'x' }] } },
       ],
       { retry: { maxRetries: 2, initialDelayMs: 1 } },
     );
@@ -149,7 +155,7 @@ describe('hooks', () => {
     const onRequest = vi.fn();
     const onResponse = vi.fn();
     const { client: c } = client(
-      [{ status: 500, body: { error: 'boom' } }, { body: { channels: [] } }],
+      [{ status: 500, body: { message: 'boom' } }, { body: { items: [] } }],
       { retry: { maxRetries: 1, initialDelayMs: 1 }, onRequest, onResponse },
     );
 

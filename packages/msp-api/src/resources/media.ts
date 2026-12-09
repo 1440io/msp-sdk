@@ -8,12 +8,14 @@ export type UploadBody = Uint8Array | ArrayBuffer | Blob | ReadableStream<Uint8A
 export interface UploadMediaParams extends RequestOverrides {
   /** The bytes to upload. */
   body: UploadBody;
-  /** Original file name. Sanitized and truncated to 255 chars server-side. */
+  /**
+   * Download file name, sent as the `filename` query parameter. The server
+   * percent-decodes it, sanitizes it, shortens it if needed, and rejects it
+   * when what is left is empty, `.` or `..`.
+   */
   filename: string;
   /** MIME type. Required in practice for TikTok (`image/jpeg` or `image/png`). */
   contentType?: string;
-  /** Destination channel. Only `amb` is accepted today. */
-  targetChannel?: 'amb';
   /**
    * Declared body size. Inferred from `body` when it exposes a length; supply
    * it yourself when streaming so the ceiling is checked before the transfer.
@@ -45,12 +47,13 @@ export class MediaResource extends Resource {
     return this.http.request<MediaUploadSuccess>({
       method: 'POST',
       path: '/api/v0/media/upload',
+      // The name travels in the query string, not a header: the route reads it
+      // percent-decoded from there and 400s when it is missing.
+      query: { filename: params.filename },
       rawBody: toBodyInit(params.body),
       headers: {
         ...params.headers,
         'content-type': params.contentType ?? 'application/octet-stream',
-        'x-original-filename': params.filename,
-        ...(params.targetChannel ? { 'x-target-channel': params.targetChannel } : {}),
         ...(declaredLength !== undefined ? { 'content-length': String(declaredLength) } : {}),
       },
       signal: params.signal,

@@ -16,10 +16,10 @@ import { assertMatchesSchema } from '../schema.ts';
 async function recentMessages() {
   const client = testClient();
   const conversationId =
-    env.conversationId ?? (await client.conversations.list({ count: 1 })).conversations[0]?.id;
+    env.conversationId ?? (await client.conversations.list({ limit: 1 })).items[0]?.id;
   if (!conversationId) return [];
-  const detail = await client.conversations.get(conversationId, { count: 50 });
-  return detail.messages as unknown as Record<string, any>[];
+  const detail = await client.conversations.messages(conversationId, { limit: 50 }).items();
+  return detail as unknown as Record<string, any>[];
 }
 
 describeApi('stored replies: interactive responses', () => {

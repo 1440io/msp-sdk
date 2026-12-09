@@ -24,8 +24,8 @@ const seconds = Number(process.env['PAYMENT_WATCH_SECONDS'] ?? 180);
 
 /** Read the conversation, newest message first. */
 async function recent(): Promise<Record<string, any>[]> {
-  const detail = await client.conversations.get(env.conversationId!, { count: 25 });
-  const rows = (detail.messages ?? []) as unknown as Record<string, any>[];
+  const detail = await client.conversations.messages(env.conversationId!, { limit: 25 }).items();
+  const rows = (detail ?? []) as unknown as Record<string, any>[];
   return [...rows].sort((a, b) =>
     String(b['createdAt'] ?? '').localeCompare(String(a['createdAt'] ?? '')),
   );

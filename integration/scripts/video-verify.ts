@@ -4,8 +4,8 @@ const client = new MspClient({ apiKey: env.apiKey!, baseUrl: env.baseUrl });
 const target = process.argv[2]!;
 const assetId = process.argv[3];
 for (let i = 0; i < 6; i++) {
-  const d = await client.conversations.get(env.conversationId!, { count: 8 });
-  const rows = (d.messages ?? []) as unknown as Record<string, any>[];
+  const d = await client.conversations.messages(env.conversationId!, { limit: 8 }).items();
+  const rows = (d ?? []) as unknown as Record<string, any>[];
   const m = rows.find(r => r['id'] === target);
   if (m) {
     const att = (m['attachments'] ?? []) as Record<string, any>[];

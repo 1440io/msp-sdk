@@ -2,7 +2,7 @@
 import { MspClient } from '@1440io/msp-api';
 import { env } from '../env.ts';
 const client = new MspClient({ apiKey: env.apiKey!, baseUrl: env.baseUrl });
-const page = await client.conversations.list({ count: 12 });
+const page = await client.conversations.list({ limit: 12 });
 const rows = (page as unknown as Record<string, any>)['conversations'] ?? [];
 for (const c of rows as Record<string, any>[]) {
   const mark = c['id'] === env.conversationId ? '  ← the one we have been testing' : '';

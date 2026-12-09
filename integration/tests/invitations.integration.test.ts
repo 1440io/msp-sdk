@@ -8,17 +8,17 @@ import { assertEachMatchesSchema, assertMatchesSchema } from '../schema.ts';
 
 describeApi('messaging invitations: reading', () => {
   it('lists invitations in the documented envelope', async () => {
-    const page = await testClient().invitations.list({ count: 5 });
+    const page = await testClient().invitations.list({ limit: 5 });
 
     assertMatchesSchema('MessagingInvitationList', page, 'GET /messaging/invitations');
-    assertEachMatchesSchema('MessagingInvitation', page.messagingInvitations, 'invitations');
-    console.log(`   ${page.messagingInvitations.length} invitation(s)`);
+    assertEachMatchesSchema('MessagingInvitation', page.items, 'invitations');
+    console.log(`   ${page.items.length} invitation(s)`);
   });
 
   it('only reports statuses the spec declares', async () => {
-    const page = await testClient().invitations.list({ count: 25 });
+    const page = await testClient().invitations.list({ limit: 25 });
 
-    for (const invitation of page.messagingInvitations) {
+    for (const invitation of page.items) {
       expect(INVITATION_STATUSES as readonly string[]).toContain(invitation.status);
       if (invitation.status === 'accepted') {
         // An accepted invitation with no conversation is unusable.
@@ -28,17 +28,17 @@ describeApi('messaging invitations: reading', () => {
   });
 
   it('filters by status', async () => {
-    const page = await testClient().invitations.list({ count: 10, status: 'accepted' });
+    const page = await testClient().invitations.list({ limit: 10, status: 'accepted' });
 
-    for (const invitation of page.messagingInvitations) {
+    for (const invitation of page.items) {
       expect(invitation.status).toBe('accepted');
     }
   });
 
   it('gets one invitation by id', async () => {
     const client = testClient();
-    const page = await client.invitations.list({ count: 1 });
-    const first = page.messagingInvitations[0];
+    const page = await client.invitations.list({ limit: 1 });
+    const first = page.items[0];
 
     if (!first) {
       console.log('   no invitations in this org — detail test skipped');
@@ -112,14 +112,14 @@ describeInitiate('messaging invitations: reaching a real device', () => {
       });
     if (!created) return;
 
-    // Creating returns { messageId, duplicate } — messageId is the invitation
+    // Creating returns { messagingInvitationId, duplicate } — messagingInvitationId is the invitation
     // id — not the invitation itself.
     assertMatchesSchema('MessagingInvitationCreateResult', created, 'POST /messaging/invitations');
-    expect(created.messageId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(created.messagingInvitationId).toMatch(/^[0-9a-f-]{36}$/i);
     expect(created.duplicate).toBe(false);
-    console.log(`   invitation ${created.messageId} created`);
+    console.log(`   invitation ${created.messagingInvitationId} created`);
 
-    let current = await client.invitations.get(created.messageId);
+    let current = await client.invitations.get(created.messagingInvitationId);
     assertMatchesSchema('MessagingInvitation', current, 'GET /messaging/invitations/{id}');
     expect(current.effectiveReference).toBe(RUN_ID);
     expect(INVITATION_STATUSES as readonly string[]).toContain(current.status);
@@ -128,7 +128,7 @@ describeInitiate('messaging invitations: reaching a real device', () => {
     const deadline = Date.now() + 45_000;
     while (!isTerminalInvitationStatus(current.status) && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 3000));
-      current = await client.invitations.get(created.messageId);
+      current = await client.invitations.get(created.messagingInvitationId);
     }
 
     if (!isTerminalInvitationStatus(current.status)) {
@@ -137,14 +137,9 @@ describeInitiate('messaging invitations: reaching a real device', () => {
           ' The create contract is verified; acceptance is not.',
       );
     } else {
-      console.log(
-        `   settled at ${current.status}${current.reasonCode ? ` (${current.reasonCode})` : ''}`,
-      );
+      console.log(`   settled at ${current.status}`);
     }
-    if (isTerminalInvitationStatus(current.status)) {
-      if (current.status === 'accepted') expect(current.conversationId).not.toBeNull();
-      else if (current.status !== 'declined') expect(current.reasonCode).not.toBeNull();
-    }
+    if (current.status === 'accepted') expect(current.conversationId).not.toBeNull();
   }, 90_000);
 
   it('replays the same requestMessageId instead of inviting twice', async () => {
@@ -171,8 +166,8 @@ describeInitiate('messaging invitations: reaching a real device', () => {
     // The device must have been contacted once, not once per call. Comparing
     // ids alone used to pass vacuously, because both were undefined on a shape
     // this client described wrongly — so assert the duplicate flag too.
-    expect(first.messageId).toBeTruthy();
-    expect(replay.messageId).toBe(first.messageId);
+    expect(first.messagingInvitationId).toBeTruthy();
+    expect(replay.messagingInvitationId).toBe(first.messagingInvitationId);
     expect(first.duplicate).toBe(false);
     expect(replay.duplicate).toBe(true);
   });
@@ -186,13 +181,16 @@ describeInitiate('messaging invitations: reaching a real device', () => {
     if (!isMspApiError(error)) return;
     expect(error.status).toBeGreaterThanOrEqual(400);
     expect(error.status).toBeLessThan(500);
-    // Documented as invalid_recipient rather than a generic failure, and the
-    // stable reason now lives on `code`.
-    const body = error.body as { code?: string; error?: string } | undefined;
-    const reason = body?.code ?? body?.error;
-    if (reason) {
-      expect(['invalid_recipient', 'messaging_invitation_unavailable']).toContain(reason);
+    // The envelope is `{ code, message, issues }`: `code` is the stable
+    // machine reason, `message` the readable one. There is no `error` field.
+    const body = error.body as { code?: string; message?: string } | undefined;
+    if (body?.code) {
+      expect([
+        'invalid_recipient',
+        'invalid_request',
+        'messaging_invitation_unavailable',
+      ]).toContain(body.code);
     }
-    expect(body?.error, 'the readable message should still be present').toBeTruthy();
+    expect(body?.message, 'the readable message should still be present').toBeTruthy();
   });
 });

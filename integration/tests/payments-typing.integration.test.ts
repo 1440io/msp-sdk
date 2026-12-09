@@ -28,8 +28,8 @@ describeApi('payments: the permission gate', () => {
   });
 
   it('reports whether this integration may request payments', async () => {
-    const token = await testClient().auth.exchangeIntegrationToken(env.apiKey!);
-    const allowed = grantIncludes('RequestPayments', token.grant.permissionKeys);
+    const { permissionKeys } = await testClient().access.get();
+    const allowed = grantIncludes('RequestPayments', permissionKeys);
 
     console.log(`   RequestPayments granted: ${allowed}`);
     expect(typeof allowed).toBe('boolean');
@@ -92,13 +92,13 @@ describeSend('typing indicators', () => {
 
   it('leaves no message behind', async () => {
     const client = testClient();
-    const before = await client.conversations.get(env.conversationId!, { count: 5 });
+    const before = await client.conversations.messages(env.conversationId!, { limit: 5 }).items();
 
     await client.messaging.sendTyping({ conversationId: env.conversationId!, state: 'start' });
     await new Promise((resolve) => setTimeout(resolve, 1500));
 
-    const after = await client.conversations.get(env.conversationId!, { count: 5 });
-    expect(after.messages?.[0]?.id).toBe(before.messages?.[0]?.id);
+    const after = await client.conversations.messages(env.conversationId!, { limit: 5 }).items();
+    expect(after[0]?.id).toBe(before[0]?.id);
   });
 
   it('rejects a state outside start and end', async () => {
