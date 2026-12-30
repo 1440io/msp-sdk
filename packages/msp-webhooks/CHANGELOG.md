@@ -1,5 +1,33 @@
 # @1440io/msp-webhooks
 
+## 0.9.0
+
+### Minor Changes
+
+- Add Apple Messages for Business Inline Reply and Tapback types.
+
+  Regenerated from the 1440 Cloud OpenAPI spec now that the reaction schemas are
+  deployed. This is additive: no existing field is removed or renamed.
+
+  - `InboundMessageContentReaction` / `OutboundMessageContentReaction` — Tapbacks,
+    delivered as `kind: "reaction"` with `action: "add" | "remove"`, a `target`,
+    and an optional fallback `body`.
+  - `RawMessageContentReaction`, `SendReactionMessageBody` — the outbound side.
+  - `parts` on inbound and outbound messages, and `replyTo` on text content, so an
+    inline reply can be matched to the message it answers.
+
+  Note that `parts` offsets are **UTF-16 code units**, not code points: a message
+  containing an emoji measures longer than its code-point length. A target must
+  copy the referenced message's published part coordinates verbatim.
+
+  Requires a 1440 Cloud deployment that serves the reaction schemas; earlier
+  deployments return 404 for the reaction routes.
+
+### Patch Changes
+
+- Updated dependencies
+  - @1440io/msp-types@0.9.0
+
 ## 0.8.0
 
 ### Major Changes

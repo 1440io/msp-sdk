@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Get your access
-         * @description Returns the access level and permissions for your credential in the organization named by `x-organization-id`. Compare the returned permissions with the requirements of the endpoint you want to call.
+         * @description Check your access level and permissions for this organization.
          */
         get: operations["getOrganizationAccess"];
         put?: never;
@@ -57,7 +57,7 @@ export interface paths {
         };
         /**
          * List rich templates
-         * @description List the organization’s templates, newest first, with optional status and type filters.
+         * @description List templates, newest first.
          *
          *     **Required Access Level:** Admin
          *
@@ -67,7 +67,7 @@ export interface paths {
         put?: never;
         /**
          * Create a rich template
-         * @description Create a draft template with a unique name, content definition, and asset bindings.
+         * @description Create a draft with a unique name.
          *
          *     **Required Access Level:** Admin
          *
@@ -89,7 +89,7 @@ export interface paths {
         };
         /**
          * Get a rich template
-         * @description Read a template’s definition, asset bindings, and channel readiness.
+         * @description Get template details and channel readiness.
          *
          *     **Required Access Level:** Admin
          *
@@ -98,7 +98,7 @@ export interface paths {
         get: operations["getAdminRichTemplate"];
         /**
          * Edit a rich template
-         * @description Replace a draft or published template’s name, definition, and asset bindings. Authoring mode and native channel cannot change. A successful edit to a published template applies to future sends; one that fails publication validation is rejected and changes nothing.
+         * @description Replace the name, definition and assets. Published edits apply to future sends. Invalid edits leave the template unchanged.
          *
          *     **Required Access Level:** Admin
          *
@@ -131,7 +131,7 @@ export interface paths {
         put?: never;
         /**
          * Archive a rich template
-         * @description Archive a published template and remove its asset bindings; historical messages remain available.
+         * @description Archive a published template and unbind its assets. Message history stays available.
          *
          *     **Required Access Level:** Admin
          *
@@ -155,7 +155,7 @@ export interface paths {
         put?: never;
         /**
          * Publish a rich template
-         * @description Publish a valid draft template; invalid templates return 400 and remain drafts. App Clip templates validate URL construction inputs.
+         * @description Publish a draft. Invalid templates remain drafts.
          *
          *     **Required Access Level:** Admin
          *
@@ -177,7 +177,7 @@ export interface paths {
         };
         /**
          * List rich-message assets
-         * @description List the organization’s rich-message assets, newest first, with optional channel and size-class filters. Asset URLs are valid for seven days.
+         * @description List assets, newest first. URLs expire after seven days.
          *
          *     **Required Access Level:** Admin
          *
@@ -187,7 +187,7 @@ export interface paths {
         put?: never;
         /**
          * Upload a rich-message asset
-         * @description Upload a PNG library asset as `multipart/form-data` with one `file` and one text part each for `channel`, `usage`, and `displayName`. File limits depend on `usage`. The asset includes a URL valid for seven days.
+         * @description Upload one PNG as `file` with `channel`, `usage` and `displayName`. The URL expires after seven days.
          *
          *     **Required Access Level:** Admin
          *
@@ -233,7 +233,7 @@ export interface paths {
         };
         /**
          * List active channels
-         * @description List the organization’s active messaging channels. An organization has at most one channel per platform, so the list is returned whole.
+         * @description List active channels, one per platform.
          *
          *     **Required Permissions:** `ViewChannels`
          */
@@ -255,7 +255,7 @@ export interface paths {
         };
         /**
          * List conversations
-         * @description List the organization’s conversations by newest activity, with optional status and opt-out filters. If a conversation receives a new message while you page, it moves to the front without appearing twice.
+         * @description List conversations by latest activity. New messages move conversations to the front.
          *
          *     **Required Permissions:** `ViewConversations`
          */
@@ -277,7 +277,7 @@ export interface paths {
         };
         /**
          * Get a conversation
-         * @description Read a conversation. For message history, use `GET /api/v0/conversations/{conversationId}/messages`. A conversation outside your organization returns `404`.
+         * @description Get conversation details. For history, use `GET /api/v0/conversations/{conversationId}/messages`.
          *
          *     **Required Permissions:** `ViewConversations`
          */
@@ -289,7 +289,7 @@ export interface paths {
         head?: never;
         /**
          * Update conversation
-         * @description Update a conversation’s customer name or status. Omitted fields stay unchanged.
+         * @description Update the customer’s name or conversation status. Omit unchanged fields.
          *
          *     **Required Permissions:** `ManageConversations`
          */
@@ -305,7 +305,9 @@ export interface paths {
         };
         /**
          * List conversation messages
-         * @description List a conversation’s messages, newest first. A conversation outside your organization returns `404`. Sensitive content requires `ViewSensitiveResponses`. Without it, sensitive messages have `content: null` and `redacted: true`.
+         * @description List messages, newest first. `createdAt` records when 1440 accepted the message. Reactions may arrive out of order during the beta. Without `ViewSensitiveResponses`, sensitive messages have `content: null` and `redacted: true`.
+         *
+         *     Inline replies are text messages with `content.replyTo`. Each reaction is a separate message. For each sender and target, `add` replaces the current reaction and `remove` clears it. Removals may omit `reaction`.
          *
          *     **Required Permissions:** `ViewMessages`
          */
@@ -329,7 +331,7 @@ export interface paths {
         put?: never;
         /**
          * Request an agent
-         * @description Set a conversation’s status to `agent_requested`. Conversations already in `agent` are unchanged; both cases return 204. Requesting an agent does not pause incoming-message webhook delivery; the integration’s routing settings still apply.
+         * @description Set status to `agent_requested` unless already `agent`. Webhook routing stays unchanged.
          *
          *     **Required Permissions:** `RequestAgent`
          */
@@ -349,7 +351,7 @@ export interface paths {
         };
         /**
          * Get a read URL for an attachment
-         * @description Use an attachment’s `id` from `GET /api/v0/conversations/{conversationId}/messages`. Only `ready` attachments have a URL. Other states return `409`. Request a fresh URL after `expiresAt`.
+         * @description Get a temporary URL for a `ready` attachment.
          *
          *     **Required Permissions:** `ViewMessages`
          */
@@ -373,9 +375,7 @@ export interface paths {
         put?: never;
         /**
          * Upload a media asset
-         * @description Upload raw file bytes. Uploads over 100 MiB return `413`. Pass the download name in `filename`. Set `Content-Type` to the file’s MIME type, or `application/octet-stream` if unknown.
-         *
-         *     Use the returned `mediaAssetId` in `mediaAssetIds` when sending. To download a resulting attachment, use its own `attachments[].id` from the conversation messages.
+         * @description Upload a file up to 100 MiB. Use `mediaAssetId` to send it and `attachments[].id` to download it from a message.
          *
          *     **Required Permissions:** `SendMessages`
          */
@@ -395,7 +395,7 @@ export interface paths {
         };
         /**
          * List messaging invitations
-         * @description List the organization’s invitations, newest first, with an optional status filter.
+         * @description List invitations, newest first.
          *
          *     **Required Permissions:** `SendMessagingInvitations`, `SendMessages`
          */
@@ -417,7 +417,7 @@ export interface paths {
         };
         /**
          * Get a messaging invitation
-         * @description Read an invitation; invitations outside the organization return 404.
+         * @description Get an invitation by ID.
          *
          *     **Required Permissions:** `SendMessagingInvitations`, `SendMessages`
          */
@@ -441,9 +441,7 @@ export interface paths {
         put?: never;
         /**
          * Send a messaging invitation
-         * @description Invite a recipient to an AMB conversation. Omit `branding` to use saved configuration.
-         *
-         *     The JSON request body limit is 256 KiB. Reuse `requestMessageId` with identical bytes to replay a successful submission. Failed attempts leave the ID reusable; uncertain submissions may already have reached the recipient.
+         * @description Invite a customer to an AMB conversation. Omit `branding` to use saved configuration. Limit JSON to 256 KiB. After a timeout, the recipient may already have the invitation.
          *
          *     **Required Permissions:** `SendMessagingInvitations`, `SendMessages`
          */
@@ -465,9 +463,9 @@ export interface paths {
         put?: never;
         /**
          * Request an Apple Pay payment
-         * @description Request an Apple Pay payment in an AMB conversation. Reuse the same request ID and bytes to replay a successful result. Uncertain sends can create multiple payable messages; the payment gateway must deduplicate by `requestMessageId`.
+         * @description Request payment with Apple Pay. Retries can create multiple payable messages. Your payment gateway must deduplicate by `requestMessageId`. The lowercase ID is the payment’s `requestIdentifier`.
          *
-         *     JSON request bodies are limited to 1,048,576 bytes.
+         *     Limit JSON to 1,048,576 bytes.
          *
          *     **Required Permissions:** `SendMessages`, `RequestPayments`
          */
@@ -489,9 +487,11 @@ export interface paths {
         put?: never;
         /**
          * Send a message
-         * @description Send text, uploaded media, a published template, or an authentication message to a conversation. Text needs a nonblank `body`, 1–10 uploaded media asset IDs in `mediaAssetIds`, or both; omit `body` to send media only. Resulting attachments have their own IDs in the message’s `attachments[].id`, used for access-URL requests. Template variables must match the template’s declarations.
+         * @description Send text, media, a reaction, a published template or an authentication message. For text, include a nonblank `body`, 1–10 IDs in `mediaAssetIds` or both. Set `replyTo` for an inline reply.
          *
-         *     JSON request bodies are limited to 1,048,576 bytes. After a timeout, delivery may already have occurred. Reuse `requestMessageId` with identical bytes to replay a successful result, including after opt-out; different bytes return 409. Concurrent requests and retries after an uncertain send can deliver multiple copies, even for conflicting requests. Retry uncertain sends with the same ID and bytes.
+         *     Check `capabilityList` for `REPLY` (inline replies) or `TAPBACK` (reactions). Both are in beta. Inline replies require a nonempty body. Reactions require fallback text in `body`. Sticker reactions are currently receive-only.
+         *
+         *     Limit JSON to 1,048,576 bytes. After a timeout, delivery may already have occurred. Concurrent sends or retries can deliver duplicates.
          *
          *     **Required Permissions:** `SendMessages`
          */
@@ -513,9 +513,11 @@ export interface paths {
         put?: never;
         /**
          * Send channel content
-         * @description Send channel content selected by `content.kind`; use `amb.url_payload` for Apple Music, Apple Maps, or App Clip URLs without a template. Apple determines URL support.
+         * @description Set `content.kind` to the message type. Use `content.replyTo` for inline replies. Devices may not display all accepted content.
          *
-         *     JSON request bodies are limited to 5,000,000 bytes; inline PNG images allow 200,000 decoded bytes. Provider acceptance does not guarantee device rendering. After a timeout, delivery may already have occurred. Reuse the same per-conversation `requestMessageId` and identical bytes to replay a successful result, including after opt-out; different bytes return 409. Concurrent requests and retries after uncertain sends can deliver multiple copies, even for conflicting requests.
+         *     Check `capabilityList` for `REPLY` (inline replies) or `TAPBACK` (reactions). Both are in beta. Inline replies require a nonempty body. Reactions require fallback text in `body`. Sticker reactions are currently receive-only.
+         *
+         *     Limit JSON to 5,000,000 bytes and each inline PNG to 200,000 decoded bytes. After a timeout, delivery may already have occurred. Concurrent sends or retries can deliver duplicates.
          *
          *     **Required Permissions:** `SendMessages`, `SendRawChannelPayloads`
          */
@@ -537,7 +539,7 @@ export interface paths {
         put?: never;
         /**
          * Send a typing indicator
-         * @description Send a transient typing start or end. Indicators do not appear in conversation history.
+         * @description Start or stop a typing indicator. Indicators do not appear in conversation history.
          *
          *     **Required Permissions:** `SendMessages`
          */
@@ -557,7 +559,7 @@ export interface paths {
         };
         /**
          * List published rich templates
-         * @description List the organization’s published templates, newest first, with an optional type filter.
+         * @description List published templates, newest first.
          *
          *     **Required Permissions:** `ViewTemplates`
          */
@@ -579,7 +581,7 @@ export interface paths {
         };
         /**
          * Get a published rich template
-         * @description Read a published template’s definition, asset bindings, and channel readiness; unpublished templates return 404.
+         * @description Get a published template and its channel readiness.
          *
          *     **Required Permissions:** `ViewTemplates`
          */
@@ -605,7 +607,11 @@ export interface webhooks {
         put?: never;
         /**
          * A customer message was received
-         * @description Grant `ViewMessages` to receive this event. If the integration lacks it, deliveries and replays are skipped. The delivery log shows `permission_revoked`. Network errors and unsuccessful responses are retried with exponential backoff.
+         * @description This event is triggered by inbound customer messages. Requires `ViewMessages`.
+         *
+         *     Check `message.content.kind`. Inline replies are text messages with `replyTo`. For `reaction`, `body` is optional fallback text. Stickers may include an image in `message.attachments`. Apple may also deliver reactions as ordinary text.
+         *
+         *     Failed deliveries retry with exponential backoff.
          */
         post: operations["webhookMessageReceived"];
         delete?: never;
@@ -625,7 +631,7 @@ export interface webhooks {
         put?: never;
         /**
          * A messaging invitation changed status
-         * @description Receive an invitation’s `submitted`, `declined`, or `accepted` status. Acceptance can supersede decline; failed submissions emit no event. `conversationId` is null until a conversation exists. Retries work like `message.received`.
+         * @description Reports `submitted`, `declined` or `accepted`. Acceptance can supersede decline. Failed submissions trigger no event. `conversationId` stays null until a conversation exists.
          */
         post: operations["webhookMessagingInvitationUpdated"];
         delete?: never;
@@ -637,33 +643,23 @@ export interface webhooks {
 }
 export interface components {
     schemas: {
-        /** @description Error message and machine-readable `code`. Some codes carry one extra field: `issues`, `missingPermission`, `messageId`, `messagingInvitationId`, or `reasons`. */
+        /** @description Error code and details. */
         ApiError: {
-            /** @description Machine-readable error code. New codes can be added at any time; treat an unrecognized code by its HTTP status. */
+            /** @description Use the HTTP status for unknown codes. */
             code: string;
-            /** @description Every field the request schema rejected. Present with `validation_failed`. */
+            /** @description Invalid fields for `validation_failed`. */
             issues?: {
                 message: string;
-                /** @description Dot path of the rejected field, such as `content.items.0.title`; empty for the request root. */
+                /** @description Field path, e.g. `content.items.0.title`. Empty for the request root. */
                 path: string;
             }[];
             /** @description Human-readable explanation of why the request failed. */
             message: string;
-            /**
-             * Format: uuid
-             * @description Identifier of the message the channel accepted. Present with `outcome_unknown` from a message send.
-             */
-            messageId?: string;
-            /**
-             * Format: uuid
-             * @description Identifier of the invitation the channel accepted. Present with `outcome_unknown` from a messaging invitation.
-             */
-            messagingInvitationId?: string;
-            /** @description Permission the caller lacks. Present with `permission_denied`. */
+            /** @description Required permission for `permission_denied`. */
             missingPermission?: string;
-            /** @description Every template rule the request violated. Present with template codes such as `template_not_found` and `invalid_template_definition`. */
+            /** @description Template errors, such as `template_not_found`. */
             reasons?: {
-                /** @description Machine-readable reason code. Treat an unrecognized code as a generic rejection. */
+                /** @description Treat unknown codes as a generic rejection. */
                 code: string;
                 constraint?: string;
                 message: string;
@@ -673,7 +669,7 @@ export interface components {
                 variableName?: string;
             }[];
         };
-        /** @description Canonical block content, rendered for each channel, with declared template variables. */
+        /** @description Cross-channel content and variables. */
         CanonicalRichTemplateDefinition: {
             block: {
                 body: string;
@@ -702,7 +698,7 @@ export interface components {
                 type: "text" | "url" | "datetime" | "collection";
             }[];
         };
-        /** @description Stored canonical block content with its declared template variables. */
+        /** @description Cross-channel content and variables. */
         CanonicalRichTemplateDefinitionView: {
             block: {
                 body: string;
@@ -733,7 +729,7 @@ export interface components {
         };
         /** @description Active channel for the authenticated organization. */
         Channel: {
-            /** @description Provider-side external identifier for the channel. */
+            /** @description Channel ID assigned by the provider. */
             externalId: string;
             /**
              * Format: uuid
@@ -754,27 +750,27 @@ export interface components {
         Conversation: {
             /** Format: uuid */
             assignedUserId: string | null;
-            /** @description Last reported device capabilities; null if unknown, or an empty array if none were reported. */
-            capabilityList: ("QUICK" | "LIST" | "TIME" | "AUTH" | "AUTH2" | "FORM")[] | null;
+            /** @description Device capabilities. Null if unknown, empty if none reported. */
+            capabilityList: ("QUICK" | "LIST" | "TIME" | "AUTH" | "AUTH2" | "FORM" | "REPLY" | "TAPBACK")[] | null;
             /** @enum {string} */
             channel: "amb";
-            /** @description Customer address on this channel; it may differ from a phone number. */
+            /** @description Customer’s channel address. May differ from their phone number. */
             channelAddress: string;
             /** Format: date-time */
             createdAt: string;
             email: string | null;
             firstName: string | null;
-            /** @description Latest group supplied by the customer; null when none has been supplied. */
+            /** @description Latest customer group, if known. */
             groupId: string | null;
             /** Format: uuid */
             id: string;
-            /** @description Latest intent supplied by the customer; null when none has been supplied. */
+            /** @description Latest customer intent, if known. */
             intentId: string | null;
             /** Format: date-time */
             lastMessageAt: string;
             lastName: string | null;
             locale: string | null;
-            /** @description Whether the customer has opted out; a customer message other than `opt_out` clears opt-out. */
+            /** @description Any customer message except `opt_out` clears opt-out. */
             optedOut: boolean;
             /**
              * Format: uuid
@@ -782,15 +778,15 @@ export interface components {
              */
             organizationId: string;
             /**
-             * @description Handling state. New conversations default to `bot`. A customer message other than `opt_out` reopens closed or opted-out conversations as `bot`, unless an accepted invitation specifies another state. Opt-out messages preserve status.
+             * @description Customer messages reopen closed or opted-out conversations. New and reopened conversations default to `bot` unless an accepted invitation sets another status. `opt_out` preserves the current status.
              * @enum {string}
              */
             status: "bot" | "agent_requested" | "agent" | "closed";
         };
-        /** @description A cursor-paginated page of conversations. */
+        /** @description Conversation summaries, newest first. */
         ConversationList: {
             items: components["schemas"]["Conversation"][];
-            /** @description Pass as `cursor` to read the next page; null on the last page. */
+            /** @description Use as `cursor`. Null on the last page. */
             nextCursor: string | null;
         };
         /** @description Message in conversation history, selected by `direction`. */
@@ -813,10 +809,10 @@ export interface components {
         /** @description Page of messages, newest first. */
         ConversationMessageList: {
             items: components["schemas"]["ConversationMessage"][];
-            /** @description Pass as `cursor` to read the next page; null on the last page. */
+            /** @description Use as `cursor`. Null on the last page. */
             nextCursor: string | null;
         };
-        /** @description Recipient and invitation options; omit `branding` to use the configured branding. */
+        /** @description Recipient and options. Omit `branding` to use saved settings. */
         CreateMessagingInvitationBody: {
             branding?: {
                 /** @description PNG logo encoded as standard Base64, including padding when required. */
@@ -824,7 +820,7 @@ export interface components {
                 /** @description Brand name, 1–255 Unicode code points after trimming, without control characters. */
                 brandName: string;
             };
-            /** @description Nonblank caller-defined invitation reference containing valid Unicode, without control characters. Omitted or null uses the invitation ID. */
+            /** @description Your nonblank Unicode reference without control characters. Omitted or null uses `requestMessageId`. */
             callerReference?: string | null;
             /** @enum {string} */
             channel: "amb";
@@ -834,7 +830,7 @@ export interface components {
             purpose: "connect";
             /**
              * Format: uuid
-             * @description Your ID for this invitation. Reuse it with the exact same request body to replay a successful submission. You can reuse the ID after a failed attempt.
+             * @description Unique across your organization’s invitations. Prefer a fresh lowercase UUIDv7. Retry with identical bytes, including ID casing, to replay a successful submission. Failed attempts leave the ID reusable.
              */
             requestMessageId: string;
             /** @description Target first name, 1–255 Unicode code points after trimming, without control characters. */
@@ -842,7 +838,7 @@ export interface components {
             /** @description Target last name, 1–255 Unicode code points after trimming, without control characters. */
             targetLastName?: string;
             /**
-             * @description Handling state on acceptance; omitted or null defaults new, closed, or opted-out conversations to `bot` and otherwise preserves status. Opt-out replies preserve status.
+             * @description Status on acceptance. Omit or pass null to keep the current status, or use `bot` for new, closed or opted-out conversations. Opt-out replies preserve status.
              * @enum {string|null}
              */
             targetStatus?: "bot" | "agent" | null;
@@ -866,15 +862,28 @@ export interface components {
              * @enum {string}
              */
             direction: "inbound";
+            /** @description Apple's message ID for incoming messages or your `requestMessageId` for sends. Lowercase and unique within the conversation. */
             externalId: string;
             /** Format: uuid */
             id: string;
-            /** @description True when sensitive content is withheld from a reader without `ViewSensitiveResponses`; `content` is then null. */
+            /** @description Copy coordinates exactly. UTF-16 offsets include attachment markers. Skip messages without `parts` when choosing a target. */
+            parts?: ({
+                /** @description Zero-based index in attachments. */
+                attachment?: number;
+                /** @description Part length in UTF-16 code units. */
+                length: number;
+                /** @description Offset in UTF-16 code units. */
+                location: number;
+                partIndex: number;
+            } | {
+                /** @enum {boolean} */
+                pluginBubble: true;
+            })[];
+            /** @description Without `ViewSensitiveResponses`, sensitive messages have null `content`. */
             redacted: boolean;
         };
-        /** @description Customer message content, selected by `kind`. Fields are flat, not under `data`. */
-        InboundMessageContent: components["schemas"]["InboundMessageContentText"] | components["schemas"]["InboundMessageContentOptOut"] | components["schemas"]["InboundMessageContentAmbPaymentResponse"] | components["schemas"]["InboundMessageContentAmbQuickReplyResponse"] | components["schemas"]["InboundMessageContentAmbListPickerResponse"] | components["schemas"]["InboundMessageContentAmbTimePickerResponse"] | components["schemas"]["InboundMessageContentAmbFormResponse"] | components["schemas"]["InboundMessageContentAmbAuthenticationResponse"] | components["schemas"]["InboundMessageContentAmbImessageAppResponse"] | components["schemas"]["InboundMessageContentAmbInvitationResponse"] | components["schemas"]["InboundMessageContentAmbUnrecognizedInteractiveResponse"];
-        /** @description Inbound amb.authentication_response content. */
+        /** @description Customer message content by `kind`. */
+        InboundMessageContent: components["schemas"]["InboundMessageContentText"] | components["schemas"]["InboundMessageContentReaction"] | components["schemas"]["InboundMessageContentOptOut"] | components["schemas"]["InboundMessageContentAmbPaymentResponse"] | components["schemas"]["InboundMessageContentAmbQuickReplyResponse"] | components["schemas"]["InboundMessageContentAmbListPickerResponse"] | components["schemas"]["InboundMessageContentAmbTimePickerResponse"] | components["schemas"]["InboundMessageContentAmbFormResponse"] | components["schemas"]["InboundMessageContentAmbAuthenticationResponse"] | components["schemas"]["InboundMessageContentAmbImessageAppResponse"] | components["schemas"]["InboundMessageContentAmbInvitationResponse"] | components["schemas"]["InboundMessageContentAmbUnrecognizedInteractiveResponse"];
         InboundMessageContentAmbAuthenticationResponse: {
             error_code?: string;
             /**
@@ -882,12 +891,11 @@ export interface components {
              * @enum {string}
              */
             kind: "amb.authentication_response";
-            /** @description The original send requestMessageId, also exposed as the sent message externalId. Omitted when not supplied in the response. */
+            /** @description The original message’s lowercase `externalId`, when provided. */
             requestIdentifier?: string;
             /** @enum {string} */
             status: "success" | "failure" | "cancel" | "unknown";
         };
-        /** @description Inbound amb.form_response content. */
         InboundMessageContentAmbFormResponse: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -896,7 +904,7 @@ export interface components {
             kind: "amb.form_response";
             /** @description Private responses are sensitive and redacted from ordinary message reads. */
             private?: boolean;
-            /** @description The original send requestMessageId, also exposed as the sent message externalId. Omitted when not supplied in the response. */
+            /** @description The original message’s lowercase `externalId`, when provided. */
             requestIdentifier?: string;
             selections: {
                 items: {
@@ -911,7 +919,6 @@ export interface components {
             }[];
             timeZoneOffset?: number;
         };
-        /** @description Inbound amb.imessage_app_response content. */
         InboundMessageContentAmbImessageAppResponse: {
             bid: string;
             /**
@@ -945,45 +952,42 @@ export interface components {
                 tertiarySubtitle?: string;
                 title?: string;
             };
-            /** @description Custom app session retained for application continuity. */
+            /** @description Session ID for continuing the app interaction. */
             sessionIdentifier?: string;
             URL?: string;
         };
-        /** @description Inbound amb.invitation_response content. */
         InboundMessageContentAmbInvitationResponse: {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "amb.invitation_response";
-            /** @description Request message ID of the accepted invitation. */
+            /** @description The accepted invitation's `requestMessageId`, as sent to Apple in lowercase. */
             requestIdentifier: string;
             /** @enum {string} */
             result: "accepted";
         };
-        /** @description Inbound amb.list_picker_response content. */
         InboundMessageContentAmbListPickerResponse: {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "amb.list_picker_response";
-            /** @description Other items in returned order. Empty when no other items are supplied. */
+            /** @description Other items in order. */
             otherItems: {
                 identifier: string;
                 subtitle?: string;
                 title?: string;
             }[];
-            /** @description The original send requestMessageId, also exposed as the sent message externalId. Omitted when not supplied in the response. */
+            /** @description The original message’s lowercase `externalId`, when provided. */
             requestIdentifier?: string;
-            /** @description Selected items in returned order. Empty when no selections are supplied. */
+            /** @description Customer selections in order. */
             selectedItems: {
                 identifier: string;
                 subtitle?: string;
                 title?: string;
             }[];
         };
-        /** @description Inbound amb.payment_response content. */
         InboundMessageContentAmbPaymentResponse: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1013,11 +1017,10 @@ export interface components {
                     type?: string;
                 };
             };
-            /** @description The original send requestMessageId, also exposed as the sent message externalId. Omitted when not supplied in the response. */
+            /** @description The original message’s lowercase `externalId`, when provided. */
             requestIdentifier?: string;
             state: string;
         };
-        /** @description Inbound amb.quick_reply_response content. */
         InboundMessageContentAmbQuickReplyResponse: {
             items?: {
                 identifier: string;
@@ -1028,12 +1031,11 @@ export interface components {
              * @enum {string}
              */
             kind: "amb.quick_reply_response";
-            /** @description The original send requestMessageId, also exposed as the sent message externalId. Omitted when not supplied in the response. */
+            /** @description The original message’s lowercase `externalId`, when provided. */
             requestIdentifier?: string;
             selectedIdentifier?: string;
             selectedIndex?: number;
         };
-        /** @description Inbound amb.time_picker_response content. */
         InboundMessageContentAmbTimePickerResponse: {
             event: {
                 identifier: string;
@@ -1056,10 +1058,9 @@ export interface components {
              * @enum {string}
              */
             kind: "amb.time_picker_response";
-            /** @description The original send requestMessageId, also exposed as the sent message externalId. Omitted when not supplied in the response. */
+            /** @description The original message’s lowercase `externalId`, when provided. */
             requestIdentifier?: string;
         };
-        /** @description Inbound amb.unrecognized_interactive_response content. */
         InboundMessageContentAmbUnrecognizedInteractiveResponse: {
             bid?: string;
             /**
@@ -1069,12 +1070,11 @@ export interface components {
             kind: "amb.unrecognized_interactive_response";
             /** @description Diagnostic markers. */
             markers: string[];
-            /** @description Diagnostic request identifier, including an empty string when supplied. */
+            /** @description Request ID, possibly empty. */
             requestIdentifier?: string;
             /** @description Diagnostic session identifier. */
             sessionIdentifier?: string;
         };
-        /** @description Inbound opt_out content. */
         InboundMessageContentOptOut: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1082,7 +1082,47 @@ export interface components {
              */
             kind: "opt_out";
         };
-        /** @description Inbound text content. */
+        InboundMessageContentReaction: {
+            /** @enum {string} */
+            action: "add" | "remove";
+            /** @description Optional fallback display text. */
+            body?: string;
+            emoji?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "reaction";
+            reaction?: string;
+            /** @description Use the message’s `externalId`. Copy `partIndex`, `location` and `length` from the selected part. For interactive sessions, use only the latest message’s `externalId` and `pluginBubble: true`. To react to a reply, target the reply itself. */
+            target: {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @description Part length in UTF-16 code units. */
+                length: number;
+                /** @description Offset in UTF-16 code units. */
+                location: number;
+                partIndex: number;
+            } | {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @enum {boolean} */
+                pluginBubble: true;
+            };
+        } & ({
+            /** @constant */
+            action: "add";
+            reaction: string;
+        } | {
+            /** @constant */
+            action: "remove";
+        });
         InboundMessageContentText: {
             body: string;
             /**
@@ -1090,23 +1130,44 @@ export interface components {
              * @enum {string}
              */
             kind: "text";
+            /** @description Use the message’s `externalId`. Copy `partIndex`, `location` and `length` from the selected part. For interactive sessions, use only the latest message’s `externalId` and `pluginBubble: true`. To continue a thread, copy its replyTo unchanged. */
+            replyTo?: {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @description Part length in UTF-16 code units. */
+                length: number;
+                /** @description Offset in UTF-16 code units. */
+                location: number;
+                partIndex: number;
+            } | {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @enum {boolean} */
+                pluginBubble: true;
+            };
             subject?: string;
         };
         /** @description URL for a ready message attachment. */
         MediaAccessUrlResult: {
             /**
              * Format: uuid
-             * @description Stored message attachment ID from the request.
+             * @description Requested attachment ID.
              */
             attachmentId: string;
             /**
              * Format: date-time
-             * @description URL expiry; request another URL after this time.
+             * @description Request a new URL after this time.
              */
             expiresAt: string;
             /**
              * Format: uri
-             * @description Attachment URL; keep it secret and do not cache beyond `expiresAt`.
+             * @description Keep the URL secret. Discard it at `expiresAt`.
              */
             url: string;
         };
@@ -1114,11 +1175,11 @@ export interface components {
         MediaUploadResult: {
             /**
              * Format: uuid
-             * @description Uploaded media asset UUID for `mediaAssetIds` when sending; resulting message attachments have their own IDs.
+             * @description Use in `mediaAssetIds` when sending. Message attachments use separate IDs.
              */
             mediaAssetId: string;
         };
-        /** @description A submitted invitation and its current status. Acceptance can supersede decline. `conversationId` is set on acceptance. */
+        /** @description Invitation status. Acceptance sets `conversationId` and can supersede a decline. */
         MessagingInvitation: {
             /**
              * Format: uuid
@@ -1137,7 +1198,7 @@ export interface components {
             conversationId: string | null;
             /** Format: date-time */
             createdAt: string;
-            /** @description Caller reference, or the invitation ID when none was supplied. */
+            /** @description Defaults to `requestMessageId`. */
             effectiveReference: string;
             /**
              * Format: uuid
@@ -1151,29 +1212,29 @@ export interface components {
             targetFirstName: string | null;
             targetLastName: string | null;
             /**
-             * @description Handling state on acceptance; null defaults new, closed, or opted-out conversations to `bot` and otherwise preserves status.
+             * @description On acceptance, null preserves the status or defaults to `bot` for new, closed or opted-out conversations.
              * @enum {string|null}
              */
             targetStatus: "bot" | "agent" | null;
             /** Format: date-time */
             updatedAt: string;
         };
-        /** @description Submitted invitation; `duplicate` indicates a successful request replay, not customer acceptance. */
+        /** @description `duplicate` indicates a replay of a successful submission. */
         MessagingInvitationCreateResult: {
             duplicate: boolean;
             /**
              * Format: uuid
-             * @description Invitation UUID, for reading it with `GET /api/v0/messaging-invitations/{messagingInvitationId}`.
+             * @description Use this ID to retrieve the invitation.
              */
             messagingInvitationId: string;
         };
         /** @description Page of invitations, newest first. */
         MessagingInvitationList: {
             items: components["schemas"]["MessagingInvitation"][];
-            /** @description Pass as `cursor` to read the next page; null on the last page. */
+            /** @description Use as `cursor`. Null on the last page. */
             nextCursor: string | null;
         };
-        /** @description Content native to one channel, with declared template variables. */
+        /** @description Single-channel content and variables. */
         NativeRichTemplateDefinition: {
             /** @enum {string} */
             channel: "amb";
@@ -1363,9 +1424,9 @@ export interface components {
             } | {
                 /** @enum {string} */
                 kind: "app_clip_rich_link";
-                /** @description Two-character App Store region; null uses Apple’s default (US). */
+                /** @description Two-character App Store region. Defaults to US. */
                 storeRegion: string | null;
-                /** @description App Clip URL with optional template variables; must resolve to an absolute HTTPS URL. */
+                /** @description Must resolve to an absolute HTTPS URL. Template variables are allowed. */
                 url: string;
             } | {
                 /** @enum {string} */
@@ -1401,7 +1462,7 @@ export interface components {
                 type: "text" | "url" | "datetime" | "collection";
             }[];
         };
-        /** @description Stored content native to one channel with its declared template variables. */
+        /** @description Single-channel content and variables. */
         NativeRichTemplateDefinitionView: {
             /** @enum {string} */
             channel: "amb";
@@ -1591,9 +1652,9 @@ export interface components {
             } | {
                 /** @enum {string} */
                 kind: "app_clip_rich_link";
-                /** @description Two-character App Store region; null uses Apple’s default (US). */
+                /** @description Two-character App Store region. Defaults to US. */
                 storeRegion: string | null;
-                /** @description App Clip URL with optional template variables; must resolve to an absolute HTTPS URL. */
+                /** @description Must resolve to an absolute HTTPS URL. Template variables are allowed. */
                 url: string;
             } | {
                 /** @enum {string} */
@@ -1629,7 +1690,7 @@ export interface components {
                 type: "text" | "url" | "datetime" | "collection";
             }[];
         };
-        /** @description Access level and permissions of the calling credential in the organization. */
+        /** @description Your organization access level and permissions. */
         OrganizationAccess: {
             permissionKeys: ("ViewOrganization" | "ManageOrganization" | "ViewMembers" | "ManageMembers" | "ViewChannels" | "ManageChannels" | "SendMessagingInvitations" | "SendMessages" | "ViewMessages" | "ViewConversations" | "ManageConversations" | "ViewTemplates" | "ManageTemplates" | "ViewCustomers" | "ManageCustomers" | "ViewAudit" | "ViewPermissionSets" | "CreatePermissionSets" | "DeletePermissionSets" | "ViewIntegrations" | "ManageIntegrations" | "ManagePermissions" | "ViewSensitiveResponses" | "SendRawChannelPayloads" | "RequestPayments" | "RequestAgent")[];
             /** @enum {string} */
@@ -1647,7 +1708,7 @@ export interface components {
         OrganizationSettings: {
             /** Format: uuid */
             id: string;
-            /** @description Logo URL; null when no logo is set. */
+            /** @description Logo URL or null. */
             logoUrl: string | null;
             /** @description Organization display name. */
             name: string;
@@ -1673,7 +1734,7 @@ export interface components {
             attachments: components["schemas"]["ConversationMessageAttachment"][];
             /** @enum {string} */
             channel: "amb";
-            content: (Omit<components["schemas"]["OutboundMessageContent"], "kind"> & {
+            content: (components["schemas"]["OutboundMessageContent"] & {
                 source: {
                     /** @enum {string} */
                     type: "direct";
@@ -1697,26 +1758,36 @@ export interface components {
              * @enum {string}
              */
             direction: "outbound";
+            /** @description Apple's message ID for incoming messages or your `requestMessageId` for sends. Lowercase and unique within the conversation. */
             externalId: string;
             /** Format: uuid */
             id: string;
-            /** @description True when sensitive content is withheld from a reader without `ViewSensitiveResponses`; `content` is then null. */
+            /** @description Copy coordinates exactly. UTF-16 offsets include attachment markers. Skip messages without `parts` when choosing a target. */
+            parts?: ({
+                /** @description Zero-based index in attachments. */
+                attachment?: number;
+                /** @description Part length in UTF-16 code units. */
+                length: number;
+                /** @description Offset in UTF-16 code units. */
+                location: number;
+                partIndex: number;
+            } | {
+                /** @enum {boolean} */
+                pluginBubble: true;
+            })[];
+            /** @description Without `ViewSensitiveResponses`, sensitive messages have null `content`. */
             redacted: boolean;
         };
-        /** @description Sent message content, selected by `kind`. Fields are flat, unlike `RawMessageContent`, and cannot be re-sent. */
-        OutboundMessageContent: components["schemas"]["OutboundMessageContentText"] | components["schemas"]["OutboundMessageContentAmbPayment"] | components["schemas"]["OutboundMessageContentAmbQuickReply"] | components["schemas"]["OutboundMessageContentAmbListPicker"] | components["schemas"]["OutboundMessageContentAmbTimePicker"] | components["schemas"]["OutboundMessageContentAmbForm"] | components["schemas"]["OutboundMessageContentAmbAuthentication"] | components["schemas"]["OutboundMessageContentAmbRichLink"] | components["schemas"]["OutboundMessageContentAmbImessageApp"];
-        /** @description Outbound amb.authentication content. */
+        /** @description Sent message content by `kind`. */
+        OutboundMessageContent: components["schemas"]["OutboundMessageContentText"] | components["schemas"]["OutboundMessageContentReaction"] | components["schemas"]["OutboundMessageContentAmbPayment"] | components["schemas"]["OutboundMessageContentAmbQuickReply"] | components["schemas"]["OutboundMessageContentAmbListPicker"] | components["schemas"]["OutboundMessageContentAmbTimePicker"] | components["schemas"]["OutboundMessageContentAmbForm"] | components["schemas"]["OutboundMessageContentAmbAuthentication"] | components["schemas"]["OutboundMessageContentAmbRichLink"] | components["schemas"]["OutboundMessageContentAmbImessageApp"];
         OutboundMessageContentAmbAuthentication: {
             images?: {
                 description?: string | null;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 identifier: string;
                 name: string | null;
             }[];
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
+            /** @enum {string} */
             kind: "amb.authentication";
             oauth2: {
                 /** @description Absolute HTTPS URL using printable ASCII. */
@@ -1726,115 +1797,111 @@ export interface components {
                 scope: string[];
             };
             receivedMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             replyMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
         };
-        /** @description Outbound amb.form content. */
         OutboundMessageContentAmbForm: {
             images?: {
                 description?: string | null;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 identifier: string;
                 name: string | null;
             }[];
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
+            /** @enum {string} */
             kind: "amb.form";
             pages: ({
                 items: {
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     identifier: string;
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     imageIdentifier?: string;
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     nextPageIdentifier?: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     title: string;
                     /** @description Application-defined value. */
                     value: string;
                 }[];
                 multipleSelection?: boolean;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 nextPageIdentifier?: string;
-                /** @description Nonblank form page identifier containing valid Unicode, up to 19 UTF-16 code units; control characters are rejected. */
+                /** @description Nonblank Unicode ID without control characters. Maximum 19 UTF-16 code units. */
                 pageIdentifier: string;
                 submitForm?: boolean;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title?: string;
                 /** @enum {string} */
                 type: "select";
             } | {
                 items: {
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     identifier: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     title: string;
                     /** @description Application-defined value. */
                     value: string;
                 }[];
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 nextPageIdentifier?: string;
-                /** @description Nonblank form page identifier containing valid Unicode, up to 19 UTF-16 code units; control characters are rejected. */
+                /** @description Nonblank Unicode ID without control characters. Maximum 19 UTF-16 code units. */
                 pageIdentifier: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 pickerTitle?: string;
                 selectedItemIndex?: number;
                 submitForm?: boolean;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title?: string;
                 /** @enum {string} */
                 type: "picker";
             } | {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 hintText?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 nextPageIdentifier?: string;
                 options?: {
                     dateFormat?: string;
@@ -1843,266 +1910,254 @@ export interface components {
                     minimumDate?: string;
                     startDate?: string;
                 };
-                /** @description Nonblank form page identifier containing valid Unicode, up to 19 UTF-16 code units; control characters are rejected. */
+                /** @description Nonblank Unicode ID without control characters. Maximum 19 UTF-16 code units. */
                 pageIdentifier: string;
                 submitForm?: boolean;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title?: string;
                 /** @enum {string} */
                 type: "datePicker";
             } | {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 hintText?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 nextPageIdentifier?: string;
                 options?: {
                     /** @enum {string} */
                     inputType?: "singleline" | "multiline";
                     /** @enum {string} */
                     keyboardType?: "default" | "asciiCapable" | "numbersAndPunctuation" | "URL" | "numberPad" | "phonePad" | "namePhonePad" | "emailAddress" | "decimalPad" | "webSearch";
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     labelText?: string;
                     maximumCharacterCount?: number;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     placeholder?: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     prefixText?: string;
                     regex?: string;
                     required?: boolean;
                     /** @enum {string} */
                     textContentType?: "name" | "namePrefix" | "givenName" | "middleName" | "familyName" | "nameSuffix" | "nickname" | "jobTitle" | "organizationName" | "location" | "fullStreetAddress" | "streetAddressLine1" | "streetAddressLine2" | "addressCity" | "addressState" | "addressCityAndState" | "sublocality" | "countryName" | "postalCode" | "telephoneNumber" | "emailAddress" | "URL" | "creditCardNumber" | "username" | "password" | "newPassword" | "oneTimeCode";
                 };
-                /** @description Nonblank form page identifier containing valid Unicode, up to 19 UTF-16 code units; control characters are rejected. */
+                /** @description Nonblank Unicode ID without control characters. Maximum 19 UTF-16 code units. */
                 pageIdentifier: string;
                 submitForm?: boolean;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title?: string;
                 /** @enum {string} */
                 type: "input";
             })[];
             private?: boolean;
             receivedMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             replyMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             showSummary?: boolean;
             splash?: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 buttonTitle: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 header?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 splashtext?: string;
             };
-            /** @description Nonblank identifier containing valid Unicode, without control characters. */
+            /** @description Nonblank Unicode ID without control characters. */
             startPageIdentifier: string;
         };
-        /** @description Outbound amb.imessage_app content. */
         OutboundMessageContentAmbImessageApp: {
             appIcon?: {
                 name: string | null;
             };
             appId: string;
-            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+            /** @description Nonblank Unicode text. No controls except whitespace. */
             appName: string;
             bid: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
+            /** @enum {string} */
             kind: "amb.imessage_app";
             receivedMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             replyMessage?: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
-            /** @description Nonblank identifier containing valid Unicode, without control characters. */
+            /** @description Nonblank Unicode ID without control characters. */
             sessionIdentifier?: string;
             /** @description Absolute HTTPS URL or iMessage extension query beginning with `?`, using printable ASCII. */
             URL: string;
             useLiveLayout: boolean;
         };
-        /** @description Outbound amb.list_picker content. */
         OutboundMessageContentAmbListPicker: {
             images?: {
                 description?: string | null;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 identifier: string;
                 name: string | null;
             }[];
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
+            /** @enum {string} */
             kind: "amb.list_picker";
             receivedMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             replyMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             sections: {
                 items: {
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     identifier: string;
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     imageIdentifier?: string;
                     order?: number;
                     style?: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     subtitle?: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     title: string;
                 }[];
                 multipleSelection?: boolean;
                 order?: number;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             }[];
         };
-        /** @description Outbound amb.payment content. */
         OutboundMessageContentAmbPayment: {
             expiresAt: number;
             images?: {
                 description?: string | null;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 identifier: string;
                 name: string | null;
             }[];
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
+            /** @enum {string} */
             kind: "amb.payment";
             paymentRequest: {
                 countryCode: string;
                 currencyCode: string;
                 lineItems?: {
                     amount: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     label: string;
                     /** @enum {string} */
                     type?: "final" | "pending";
@@ -2111,94 +2166,86 @@ export interface components {
                 requiredShippingContactFields?: ("email" | "name" | "phone" | "phoneticName" | "post")[];
                 shippingMethods?: {
                     amount: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     detail: string;
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     identifier: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     label: string;
                 }[];
                 supportedCountries?: string[];
                 total: {
                     amount: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     label: string;
                     /** @enum {string} */
                     type?: "final" | "pending";
                 };
             };
             receivedMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             replyMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
         };
-        /** @description Outbound amb.quick_reply content. */
         OutboundMessageContentAmbQuickReply: {
             items: {
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 identifier: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             }[];
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
+            /** @enum {string} */
             kind: "amb.quick_reply";
-            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+            /** @description Nonblank Unicode text. No controls except whitespace. */
             summaryText: string;
         };
-        /** @description Outbound amb.rich_link content. */
         OutboundMessageContentAmbRichLink: {
             image?: {
                 /** @enum {string} */
                 mimeType: "image/png";
                 name: string | null;
             };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
+            /** @enum {string} */
             kind: "amb.rich_link";
             title?: string;
             /** @description Absolute HTTPS URL using printable ASCII. */
@@ -2209,100 +2256,150 @@ export interface components {
                 url: string;
             };
         };
-        /** @description Outbound amb.time_picker content. */
         OutboundMessageContentAmbTimePicker: {
             event: {
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 identifier: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
                 location?: {
                     latitude?: number;
                     longitude?: number;
                     radius?: number;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     title?: string;
                 };
                 timeslots: {
                     duration: number;
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     identifier: string;
                     startTime: string;
                 }[];
                 timezoneOffset?: number;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title?: string;
             };
             images?: {
                 description?: string | null;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 identifier: string;
                 name: string | null;
             }[];
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
+            /** @enum {string} */
             kind: "amb.time_picker";
             receivedMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             replyMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
         };
-        /** @description Outbound text content. */
+        OutboundMessageContentReaction: {
+            /** @enum {string} */
+            action: "add" | "remove";
+            /** @description Optional fallback display text. */
+            body?: string;
+            emoji?: string;
+            /** @enum {string} */
+            kind: "reaction";
+            reaction?: string;
+            /** @description Use the message’s `externalId`. Copy `partIndex`, `location` and `length` from the selected part. For interactive sessions, use only the latest message’s `externalId` and `pluginBubble: true`. To react to a reply, target the reply itself. */
+            target: {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @description Part length in UTF-16 code units. */
+                length: number;
+                /** @description Offset in UTF-16 code units. */
+                location: number;
+                partIndex: number;
+            } | {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @enum {boolean} */
+                pluginBubble: true;
+            };
+        } & ({
+            /** @constant */
+            action: "add";
+            reaction: string;
+        } | {
+            /** @constant */
+            action: "remove";
+        });
         OutboundMessageContentText: {
             body: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
+            /** @enum {string} */
             kind: "text";
-            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+            /** @description Use the message’s `externalId`. Copy `partIndex`, `location` and `length` from the selected part. For interactive sessions, use only the latest message’s `externalId` and `pluginBubble: true`. To continue a thread, copy its replyTo unchanged. */
+            replyTo?: {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @description Part length in UTF-16 code units. */
+                length: number;
+                /** @description Offset in UTF-16 code units. */
+                location: number;
+                partIndex: number;
+            } | {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @enum {boolean} */
+                pluginBubble: true;
+            };
+            /** @description Nonblank Unicode text. No controls except whitespace. */
             subject?: string;
         };
-        /** @description Channel-native content or a supported URL, selected by `kind`. Sent messages read back as `OutboundMessageContent`. */
-        RawMessageContent: components["schemas"]["RawMessageContentText"] | components["schemas"]["RawMessageContentAmbQuickReply"] | components["schemas"]["RawMessageContentAmbListPicker"] | components["schemas"]["RawMessageContentAmbTimePicker"] | components["schemas"]["RawMessageContentAmbForm"] | components["schemas"]["RawMessageContentAmbAuthentication"] | components["schemas"]["RawMessageContentAmbRichLink"] | components["schemas"]["RawMessageContentAmbImessageApp"] | components["schemas"]["RawMessageContentAmbUrlPayload"];
-        /** @description Channel-native amb.authentication content. */
+        /** @description Set `kind` to the channel message type. */
+        RawMessageContent: components["schemas"]["RawMessageContentText"] | components["schemas"]["RawMessageContentReaction"] | components["schemas"]["RawMessageContentAmbQuickReply"] | components["schemas"]["RawMessageContentAmbListPicker"] | components["schemas"]["RawMessageContentAmbTimePicker"] | components["schemas"]["RawMessageContentAmbForm"] | components["schemas"]["RawMessageContentAmbAuthentication"] | components["schemas"]["RawMessageContentAmbRichLink"] | components["schemas"]["RawMessageContentAmbImessageApp"] | components["schemas"]["RawMessageContentAmbUrlPayload"];
         RawMessageContentAmbAuthentication: {
             data: {
                 authenticate: {
@@ -2320,9 +2417,9 @@ export interface components {
                 images?: {
                     /** @description Base64-encoded PNG image, up to 200,000 decoded bytes. */
                     data: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     description?: string;
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     identifier: string;
                 }[];
             };
@@ -2332,107 +2429,106 @@ export interface components {
              */
             kind: "amb.authentication";
             receivedMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             replyMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
         };
-        /** @description Channel-native amb.form content. */
         RawMessageContentAmbForm: {
             data: {
                 dynamic: {
                     data: {
                         pages: ({
                             items: {
-                                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                                /** @description Nonblank Unicode ID without control characters. */
                                 identifier: string;
-                                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                                /** @description Nonblank Unicode ID without control characters. */
                                 imageIdentifier?: string;
-                                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                                /** @description Nonblank Unicode ID without control characters. */
                                 nextPageIdentifier?: string;
-                                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                                /** @description Nonblank Unicode text. No controls except whitespace. */
                                 title: string;
                                 /** @description Application-defined value. */
                                 value: string;
                             }[];
                             multipleSelection?: boolean;
-                            /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                            /** @description Nonblank Unicode ID without control characters. */
                             nextPageIdentifier?: string;
-                            /** @description Nonblank form page identifier containing valid Unicode, up to 19 UTF-16 code units; control characters are rejected. */
+                            /** @description Nonblank Unicode ID without control characters. Maximum 19 UTF-16 code units. */
                             pageIdentifier: string;
                             submitForm?: boolean;
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             subtitle: string;
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             title?: string;
                             /** @enum {string} */
                             type: "select";
                         } | {
                             items: {
-                                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                                /** @description Nonblank Unicode ID without control characters. */
                                 identifier: string;
-                                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                                /** @description Nonblank Unicode text. No controls except whitespace. */
                                 title: string;
                                 /** @description Application-defined value. */
                                 value: string;
                             }[];
-                            /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                            /** @description Nonblank Unicode ID without control characters. */
                             nextPageIdentifier?: string;
-                            /** @description Nonblank form page identifier containing valid Unicode, up to 19 UTF-16 code units; control characters are rejected. */
+                            /** @description Nonblank Unicode ID without control characters. Maximum 19 UTF-16 code units. */
                             pageIdentifier: string;
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             pickerTitle?: string;
                             selectedItemIndex?: number;
                             submitForm?: boolean;
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             subtitle: string;
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             title?: string;
                             /** @enum {string} */
                             type: "picker";
                         } | {
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             hintText?: string;
-                            /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                            /** @description Nonblank Unicode ID without control characters. */
                             nextPageIdentifier?: string;
                             options?: {
                                 dateFormat?: string;
@@ -2441,43 +2537,43 @@ export interface components {
                                 minimumDate?: string;
                                 startDate?: string;
                             };
-                            /** @description Nonblank form page identifier containing valid Unicode, up to 19 UTF-16 code units; control characters are rejected. */
+                            /** @description Nonblank Unicode ID without control characters. Maximum 19 UTF-16 code units. */
                             pageIdentifier: string;
                             submitForm?: boolean;
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             subtitle: string;
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             title?: string;
                             /** @enum {string} */
                             type: "datePicker";
                         } | {
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             hintText?: string;
-                            /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                            /** @description Nonblank Unicode ID without control characters. */
                             nextPageIdentifier?: string;
                             options?: {
                                 /** @enum {string} */
                                 inputType?: "singleline" | "multiline";
                                 /** @enum {string} */
                                 keyboardType?: "default" | "asciiCapable" | "numbersAndPunctuation" | "URL" | "numberPad" | "phonePad" | "namePhonePad" | "emailAddress" | "decimalPad" | "webSearch";
-                                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                                /** @description Nonblank Unicode text. No controls except whitespace. */
                                 labelText?: string;
                                 maximumCharacterCount?: number;
-                                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                                /** @description Nonblank Unicode text. No controls except whitespace. */
                                 placeholder?: string;
-                                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                                /** @description Nonblank Unicode text. No controls except whitespace. */
                                 prefixText?: string;
                                 regex?: string;
                                 required?: boolean;
                                 /** @enum {string} */
                                 textContentType?: "name" | "namePrefix" | "givenName" | "middleName" | "familyName" | "nameSuffix" | "nickname" | "jobTitle" | "organizationName" | "location" | "fullStreetAddress" | "streetAddressLine1" | "streetAddressLine2" | "addressCity" | "addressState" | "addressCityAndState" | "sublocality" | "countryName" | "postalCode" | "telephoneNumber" | "emailAddress" | "URL" | "creditCardNumber" | "username" | "password" | "newPassword" | "oneTimeCode";
                             };
-                            /** @description Nonblank form page identifier containing valid Unicode, up to 19 UTF-16 code units; control characters are rejected. */
+                            /** @description Nonblank Unicode ID without control characters. Maximum 19 UTF-16 code units. */
                             pageIdentifier: string;
                             submitForm?: boolean;
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             subtitle: string;
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             title?: string;
                             /** @enum {string} */
                             type: "input";
@@ -2485,16 +2581,16 @@ export interface components {
                         private?: boolean;
                         showSummary?: boolean;
                         splash?: {
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             buttonTitle: string;
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             header?: string;
-                            /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                            /** @description Nonblank Unicode ID without control characters. */
                             imageIdentifier?: string;
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             splashtext?: string;
                         };
-                        /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                        /** @description Nonblank Unicode ID without control characters. */
                         startPageIdentifier: string;
                     };
                     /** @enum {string} */
@@ -2505,9 +2601,9 @@ export interface components {
                 images?: {
                     /** @description Base64-encoded PNG image, up to 200,000 decoded bytes. */
                     data: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     description?: string;
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     identifier: string;
                 }[];
             };
@@ -2517,56 +2613,55 @@ export interface components {
              */
             kind: "amb.form";
             receivedMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             replyMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
         };
-        /** @description Channel-native amb.imessage_app content. */
         RawMessageContentAmbImessageApp: {
             /** @description Base64-encoded PNG icon, smaller than 15,360 encoded bytes. */
             appIcon?: string;
             appId: string;
-            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+            /** @description Nonblank Unicode text. No controls except whitespace. */
             appName: string;
             bid: string;
             /**
@@ -2575,83 +2670,83 @@ export interface components {
              */
             kind: "amb.imessage_app";
             receivedMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             replyMessage?: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
-            /** @description Nonblank identifier containing valid Unicode, without control characters. */
+            /** @description Nonblank Unicode ID without control characters. */
             sessionIdentifier?: string;
             /** @description Absolute HTTPS URL or iMessage extension query beginning with `?`, using printable ASCII. */
             URL: string;
             useLiveLayout: boolean;
         };
-        /** @description Channel-native amb.list_picker content. List item identifiers must be unique across all sections. */
+        /** @description List item identifiers must be unique across all sections. */
         RawMessageContentAmbListPicker: {
             data: {
                 images?: {
                     /** @description Base64-encoded PNG image, up to 200,000 decoded bytes. */
                     data: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     description?: string;
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     identifier: string;
                 }[];
                 listPicker: {
                     sections: {
                         items: {
-                            /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                            /** @description Nonblank Unicode ID without control characters. */
                             identifier: string;
-                            /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                            /** @description Nonblank Unicode ID without control characters. */
                             imageIdentifier?: string;
                             order?: number;
                             style?: string;
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             subtitle?: string;
-                            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                            /** @description Nonblank Unicode text. No controls except whitespace. */
                             title: string;
                         }[];
                         multipleSelection?: boolean;
                         order?: number;
-                        /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                        /** @description Nonblank Unicode text. No controls except whitespace. */
                         title: string;
                     }[];
                 };
@@ -2662,61 +2757,60 @@ export interface components {
              */
             kind: "amb.list_picker";
             receivedMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             replyMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
         };
-        /** @description Channel-native amb.quick_reply content. */
         RawMessageContentAmbQuickReply: {
             data: {
                 "quick-reply": {
                     items: {
-                        /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                        /** @description Nonblank Unicode ID without control characters. */
                         identifier: string;
-                        /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                        /** @description Nonblank Unicode text. No controls except whitespace. */
                         title: string;
                     }[];
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     summaryText: string;
                 };
             };
@@ -2726,7 +2820,6 @@ export interface components {
              */
             kind: "amb.quick_reply";
         };
-        /** @description Channel-native amb.rich_link content. */
         RawMessageContentAmbRichLink: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -2747,7 +2840,7 @@ export interface components {
                         url: string;
                     };
                 };
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
                 /** @description Absolute HTTPS URL using printable ASCII. */
                 url: string;
@@ -2764,38 +2857,48 @@ export interface components {
                 /** @description Absolute HTTPS URL using printable ASCII. */
                 url: string;
             };
-        } & (unknown | unknown);
-        /** @description Channel-native amb.time_picker content. Time-slot identifiers must be unique within this event. */
+        } & ({
+            richLinkData: {
+                [key: string]: unknown;
+            };
+            richLinkDataRef?: never;
+        } | {
+            richLinkData?: never;
+            richLinkDataRef: {
+                [key: string]: unknown;
+            };
+        });
+        /** @description Time-slot identifiers must be unique within this event. */
         RawMessageContentAmbTimePicker: {
             data: {
                 event: {
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     identifier: string;
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     imageIdentifier?: string;
                     location?: {
                         latitude?: number;
                         longitude?: number;
                         radius?: number;
-                        /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                        /** @description Nonblank Unicode text. No controls except whitespace. */
                         title?: string;
                     };
                     timeslots: {
                         duration: number;
-                        /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                        /** @description Nonblank Unicode ID without control characters. */
                         identifier: string;
                         startTime: string;
                     }[];
                     timezoneOffset?: number;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     title?: string;
                 };
                 images?: {
                     /** @description Base64-encoded PNG image, up to 200,000 decoded bytes. */
                     data: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     description?: string;
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     identifier: string;
                 }[];
             };
@@ -2805,63 +2908,116 @@ export interface components {
              */
             kind: "amb.time_picker";
             receivedMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             replyMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style?: "icon" | "small" | "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
         };
-        /** @description Channel-native amb.url_payload content. Apple constructs a rich link from an Apple Music, Apple Maps, or App Clip URL at send time. No template is required. */
+        /** @description Use an Apple Music, Apple Maps or App Clip URL without a template. */
         RawMessageContentAmbUrlPayload: {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "amb.url_payload";
-            /** @description Two-character App Store region; omit to use Apple’s default (US). */
+            /** @description Two-character App Store region. Defaults to US. */
             storeRegion?: string;
             /** @description Absolute HTTPS URL using printable ASCII. */
             url: string;
         };
-        /** @description Channel-native text content. */
+        RawMessageContentReaction: {
+            /**
+             * @description `add` sets or replaces your reaction. `remove` clears it.
+             * @enum {string}
+             */
+            action: "add" | "remove";
+            /** @description Fallback text in the recipient’s language, such as “Liked a message” or “Removed a reaction”. Omit the sender’s name. */
+            body: string;
+            /** @description For `reaction: "emoji"`, provide one emoji on add and optionally on removal. */
+            emoji?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "reaction";
+            /** @enum {string} */
+            reaction: "love" | "like" | "dislike" | "laugh" | "emphasize" | "question" | "emoji";
+            /** @description Use the message’s `externalId`. Copy `partIndex`, `location` and `length` from the selected part. For interactive sessions, use only the latest message’s `externalId` and `pluginBubble: true`. To react to a reply, target the reply itself. */
+            target: {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @description Part length in UTF-16 code units. */
+                length: number;
+                /** @description Offset in UTF-16 code units. */
+                location: number;
+                partIndex: number;
+            } | {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @enum {boolean} */
+                pluginBubble: true;
+            };
+        } & ({
+            /** @constant */
+            action: "add";
+            emoji: string;
+            /** @constant */
+            reaction: "emoji";
+        } | {
+            /** @constant */
+            action: "remove";
+            /** @constant */
+            reaction: "emoji";
+        } | {
+            emoji?: never;
+            /** @enum {unknown} */
+            reaction: "love" | "like" | "dislike" | "laugh" | "emphasize" | "question";
+        });
         RawMessageContentText: {
             body: string;
             /**
@@ -2869,7 +3025,28 @@ export interface components {
              * @enum {string}
              */
             kind: "text";
-            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+            /** @description Use the message’s `externalId`. Copy `partIndex`, `location` and `length` from the selected part. For interactive sessions, use only the latest message’s `externalId` and `pluginBubble: true`. To continue a thread, copy its replyTo unchanged. */
+            replyTo?: {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @description Part length in UTF-16 code units. */
+                length: number;
+                /** @description Offset in UTF-16 code units. */
+                location: number;
+                partIndex: number;
+            } | {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @enum {boolean} */
+                pluginBubble: true;
+            };
+            /** @description Nonblank Unicode text. No controls except whitespace. */
             subject?: string;
         };
         /** @description Apple Pay request using the organization’s merchant and gateway configuration. */
@@ -2879,9 +3056,9 @@ export interface components {
             images?: {
                 /** @description Base64-encoded PNG image, up to 200,000 decoded bytes. */
                 data: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 description?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 identifier: string;
             }[];
             merchantSession: {
@@ -2903,7 +3080,7 @@ export interface components {
                 currencyCode: string;
                 lineItems?: {
                     amount: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     label: string;
                     /** @enum {string} */
                     type?: "final" | "pending";
@@ -2912,69 +3089,69 @@ export interface components {
                 requiredShippingContactFields?: ("email" | "name" | "phone" | "phoneticName" | "post")[];
                 shippingMethods?: {
                     amount: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     detail: string;
-                    /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                    /** @description Nonblank Unicode ID without control characters. */
                     identifier: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     label: string;
                 }[];
                 supportedCountries?: string[];
                 total: {
                     amount: string;
-                    /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                    /** @description Nonblank Unicode text. No controls except whitespace. */
                     label: string;
                     /** @enum {string} */
                     type?: "final" | "pending";
                 };
             };
             receivedMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style: "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             replyMessage: {
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 alternateTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageDescription?: string;
-                /** @description Nonblank identifier containing valid Unicode, without control characters. */
+                /** @description Nonblank Unicode ID without control characters. */
                 imageIdentifier?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageSubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 imageTitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 secondarySubtitle?: string;
                 /** @enum {string} */
                 style: "large";
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 subtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 tertiarySubtitle?: string;
-                /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+                /** @description Nonblank Unicode text. No controls except whitespace. */
                 title: string;
             };
             /**
              * Format: uuid
-             * @description Your ID for this message, returned as the message `externalId`. Reusing it in the same conversation with identical request bytes replays the original result.
+             * @description Unique within the conversation. Prefer a lowercase UUIDv7. Retry with identical request bytes. Changes, including ID casing, return 409 `request_mismatch`.
              */
             requestMessageId: string;
         };
@@ -3014,7 +3191,7 @@ export interface components {
             /** @description Asset size in bytes. */
             sizeBytes: number;
             /**
-             * @description Asset size class: `rich_image_200` for images or `rich_icon_15` for iMessage app icons.
+             * @description Use `rich_image_200` for images and `rich_icon_15` for iMessage app icons.
              * @enum {string}
              */
             usage: "rich_image_200" | "rich_icon_15";
@@ -3024,20 +3201,20 @@ export interface components {
         /** @description Page of library assets, newest first. */
         RichAssetList: {
             items: components["schemas"]["RichAssetItem"][];
-            /** @description Pass as `cursor` to read the next page; null on the last page. */
+            /** @description Use as `cursor`. Null on the last page. */
             nextCursor: string | null;
         };
-        /** @description Channel support and missing asset bindings; publication also validates content. */
+        /** @description Channel support and missing assets. Content is checked at publication. */
         RichChannelReadiness: {
             /**
              * @description Channel whose readiness is described.
              * @enum {string}
              */
             channel: "amb";
-            /** @description Reasons the template is blocked; empty when ready. */
+            /** @description Empty when ready. */
             reasons: components["schemas"]["RichReason"][];
             /**
-             * @description Rendered content kind on this channel; null when the template cannot render here.
+             * @description Message type on this channel. Null if unsupported.
              * @enum {string|null}
              */
             resolvedNativeType: "text" | "quick_reply" | "list_picker" | "rich_link" | "time_picker" | "form" | "imessage_app" | "app_clip_rich_link" | "authentication" | null;
@@ -3049,7 +3226,7 @@ export interface components {
         };
         /** @description Validation reason with a machine-readable code. */
         RichReason: {
-            /** @description Machine-readable reason code. New codes can be added; treat an unrecognized code as a generic rejection. */
+            /** @description Treat unknown codes as a generic rejection. */
             code: string;
             constraint?: string;
             message: string;
@@ -3058,9 +3235,9 @@ export interface components {
             slotName?: string;
             variableName?: string;
         };
-        /** @description Canonical block or channel-native content with declared template variables. */
+        /** @description Template content and variables. */
         RichTemplateDefinition: components["schemas"]["CanonicalRichTemplateDefinition"] | components["schemas"]["NativeRichTemplateDefinition"];
-        /** @description Stored canonical block or channel-native content with its template variables. */
+        /** @description Template content and variables. */
         RichTemplateDefinitionView: components["schemas"]["CanonicalRichTemplateDefinitionView"] | components["schemas"]["NativeRichTemplateDefinitionView"];
         /** @description Template definition, asset bindings, and readiness for each supported channel. */
         RichTemplateDetail: components["schemas"]["RichTemplateSummary"] & {
@@ -3082,7 +3259,7 @@ export interface components {
                 /** @description Image slot named in the definition. */
                 slotName: string;
                 /**
-                 * @description Size class of the bound asset; matches the slot’s usage.
+                 * @description Size class required by the slot.
                  * @enum {string}
                  */
                 usage: "rich_image_200" | "rich_icon_15";
@@ -3091,7 +3268,7 @@ export interface components {
         /** @description Page of template summaries, newest first. */
         RichTemplateList: {
             items: components["schemas"]["RichTemplateSummary"][];
-            /** @description Pass as `cursor` to read the next page; null on the last page. */
+            /** @description Use as `cursor`. Null on the last page. */
             nextCursor: string | null;
         };
         /** @description Template identity, authoring mode, lifecycle status, and timestamps. */
@@ -3107,24 +3284,24 @@ export interface components {
              */
             id: string;
             /**
-             * @description Fixed authoring mode: `canonical` for a channel-independent block or `native` for one channel’s content.
+             * @description Choose `canonical` for multiple channels or `native` for one.
              * @enum {string}
              */
             mode: "canonical" | "native";
             /** @description Display name, unique within the organization. */
             name: string;
             /**
-             * @description Channel for a native template; null for canonical templates.
+             * @description Native channel, or null for canonical templates.
              * @enum {string|null}
              */
             nativeChannel: "amb" | null;
             /**
-             * @description Authored native content kind; null for canonical templates. See `readiness[].resolvedNativeType` for the rendered kind.
+             * @description Native content type, or null for canonical templates. See `readiness[].resolvedNativeType` for each channel.
              * @enum {string|null}
              */
             nativeType: "list_picker" | "rich_link" | "time_picker" | "form" | "imessage_app" | "app_clip_rich_link" | "authentication" | null;
             /**
-             * @description Lifecycle status; published templates can send, while archived templates are read-only.
+             * @description Send only published templates. Archived templates are read-only.
              * @enum {string}
              */
             status: "draft" | "published" | "archived";
@@ -3139,7 +3316,7 @@ export interface components {
              */
             updatedAt: string;
         };
-        /** @description Template name, definition, and asset bindings; updates must preserve authoring mode and native channel. */
+        /** @description Keep the original authoring mode and native channel when editing. */
         RichTemplateWriteBody: {
             definition: components["schemas"]["RichTemplateDefinition"];
             /**
@@ -3158,13 +3335,13 @@ export interface components {
                 slotName: string;
             }[];
         };
-        /** @description Send an AMB authentication message from a published authentication template. */
+        /** @description Authenticate with a published AMB template. */
         SendAuthenticationMessageBody: {
             /** Format: uuid */
             conversationId: string;
             /**
              * Format: uuid
-             * @description Your ID for this message, returned as the message `externalId`. Reusing it in the same conversation with identical request bytes replays the original result.
+             * @description Unique within the conversation. Prefer a lowercase UUIDv7. Retry with identical request bytes. Changes, including ID casing, return 409 `request_mismatch`.
              */
             requestMessageId: string;
             /** @description Printable ASCII authentication state returned with the customer’s response. */
@@ -3177,9 +3354,9 @@ export interface components {
              */
             type: "authentication";
         };
-        /** @description Text, template, or authentication message, selected by `type`. */
-        SendMessageBody: components["schemas"]["SendTextMessageBody"] | components["schemas"]["SendTemplateMessageBody"] | components["schemas"]["SendAuthenticationMessageBody"];
-        /** @description Accepted send result; `duplicate` indicates a replay of a successful request. */
+        /** @description Text, reaction, template, or authentication message, selected by `type`. */
+        SendMessageBody: components["schemas"]["SendTextMessageBody"] | components["schemas"]["SendReactionMessageBody"] | components["schemas"]["SendTemplateMessageBody"] | components["schemas"]["SendAuthenticationMessageBody"];
+        /** @description `duplicate` indicates a replay of a successful send. */
         SendMessageResult: {
             duplicate: boolean;
             /** Format: uuid */
@@ -3192,17 +3369,79 @@ export interface components {
             conversationId: string;
             /**
              * Format: uuid
-             * @description Your ID for this message, returned as the message `externalId`. Reusing it in the same conversation with identical request bytes replays the original result.
+             * @description Unique within the conversation. Prefer a lowercase UUIDv7. Retry with identical request bytes. Changes, including ID casing, return 409 `request_mismatch`.
              */
             requestMessageId: string;
         };
+        /** @description Add, replace or remove an AMB Tapback. */
+        SendReactionMessageBody: {
+            /**
+             * @description `add` sets or replaces your reaction. `remove` clears it.
+             * @enum {string}
+             */
+            action: "add" | "remove";
+            /** @description Fallback text in the recipient’s language, such as “Liked a message” or “Removed a reaction”. Omit the sender’s name. */
+            body: string;
+            /** Format: uuid */
+            conversationId: string;
+            /** @description For `reaction: "emoji"`, provide one emoji on add and optionally on removal. */
+            emoji?: string;
+            /** @enum {string} */
+            reaction: "love" | "like" | "dislike" | "laugh" | "emphasize" | "question" | "emoji";
+            /**
+             * Format: uuid
+             * @description Unique within the conversation. Prefer a lowercase UUIDv7. Retry with identical request bytes. Changes, including ID casing, return 409 `request_mismatch`.
+             */
+            requestMessageId: string;
+            /** @description Use the message’s `externalId`. Copy `partIndex`, `location` and `length` from the selected part. For interactive sessions, use only the latest message’s `externalId` and `pluginBubble: true`. To react to a reply, target the reply itself. */
+            target: {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @description Part length in UTF-16 code units. */
+                length: number;
+                /** @description Offset in UTF-16 code units. */
+                location: number;
+                partIndex: number;
+            } | {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @enum {boolean} */
+                pluginBubble: true;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "reaction";
+        } & ({
+            /** @constant */
+            action: "add";
+            emoji: string;
+            /** @constant */
+            reaction: "emoji";
+        } | {
+            /** @constant */
+            action: "remove";
+            /** @constant */
+            reaction: "emoji";
+        } | {
+            emoji?: never;
+            /** @enum {unknown} */
+            reaction: "love" | "like" | "dislike" | "laugh" | "emphasize" | "question";
+        });
         /** @description Send a message from a published template. */
         SendTemplateMessageBody: {
             /** Format: uuid */
             conversationId: string;
             /**
              * Format: uuid
-             * @description Your ID for this message, returned as the message `externalId`. Reusing it in the same conversation with identical request bytes replays the original result.
+             * @description Unique within the conversation. Prefer a lowercase UUIDv7. Retry with identical request bytes. Changes, including ID casing, return 409 `request_mismatch`.
              */
             requestMessageId: string;
             /** Format: uuid */
@@ -3221,25 +3460,49 @@ export interface components {
             body?: string;
             /** Format: uuid */
             conversationId: string;
-            /** @description IDs of uploaded media assets, as returned by media upload. */
+            /** @description Use the `mediaAssetId` from each upload. */
             mediaAssetIds?: string[];
+            /** @description Use the message’s `externalId`. Copy `partIndex`, `location` and `length` from the selected part. For interactive sessions, use only the latest message’s `externalId` and `pluginBubble: true`. To continue a thread, copy its replyTo unchanged. */
+            replyTo?: {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @description Part length in UTF-16 code units. */
+                length: number;
+                /** @description Offset in UTF-16 code units. */
+                location: number;
+                partIndex: number;
+            } | {
+                /**
+                 * Format: uuid
+                 * @description Referenced message’s `externalId`.
+                 */
+                externalId: string;
+                /** @enum {boolean} */
+                pluginBubble: true;
+            };
             /**
              * Format: uuid
-             * @description Your ID for this message, returned as the message `externalId`. Reusing it in the same conversation with identical request bytes replays the original result.
+             * @description Unique within the conversation. Prefer a lowercase UUIDv7. Retry with identical request bytes. Changes, including ID casing, return 409 `request_mismatch`.
              */
             requestMessageId: string;
-            /** @description Nonblank text containing valid Unicode; control characters other than whitespace are rejected. */
+            /** @description Nonblank Unicode text. No controls except whitespace. */
             subject?: string;
+            /** @enum {string} */
+            type: "text";
+        } & (({
+            body: string;
+        } | {
+            mediaAssetIds: string[];
+        }) & {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "text";
-        } | {
-            body: unknown;
-        } | {
-            mediaAssetIds: unknown;
-        };
+        });
         /** @description Typing indicator state for a conversation. */
         SendTypingBody: {
             /** Format: uuid */
@@ -3250,12 +3513,12 @@ export interface components {
         /** @description Update supplied fields only. At least one field is required. */
         UpdateConversationBody: {
             /**
-             * @description Customer first name, up to 100 characters after trimming; omit to preserve, or use null or an empty string to clear.
+             * @description First name, up to 100 characters after trimming. Clear with null or an empty string.
              * @example Ada
              */
             firstName?: string | null;
             /**
-             * @description Customer last name, up to 100 characters after trimming; omit to preserve, or use null or an empty string to clear.
+             * @description Last name, up to 100 characters after trimming. Clear with null or an empty string.
              * @example Lovelace
              */
             lastName?: string | null;
@@ -3273,11 +3536,11 @@ export interface components {
             displayName: string;
             /**
              * Format: binary
-             * @description PNG file: up to 200,000 bytes for `rich_image_200`, or 11,517 bytes for `rich_icon_15`.
+             * @description PNG up to 200,000 bytes for `rich_image_200` or 11,517 bytes for `rich_icon_15`.
              */
             file: string;
             /**
-             * @description Size class: `rich_image_200` allows 200,000 bytes; `rich_icon_15` allows 11,517 bytes.
+             * @description `rich_image_200` allows 200,000 bytes. `rich_icon_15` allows 11,517 bytes.
              * @enum {string}
              */
             usage: "rich_image_200" | "rich_icon_15";
@@ -3311,32 +3574,46 @@ export interface components {
             }[];
             /** @enum {string} */
             channel: "amb";
-            /** @description Uses the same format as message content in conversation history. */
+            /** @description Same content as in message history. */
             content: components["schemas"]["InboundMessageContent"] | null;
             /**
              * Format: date-time
-             * @description Message creation time recorded by the API; unchanged across webhook retries and replay.
+             * @description When 1440 accepted the message. Retries and replays keep this time.
              */
             createdAt: string;
+            /** @description Apple’s lowercase message ID, unique within this conversation. */
             externalId: string;
             /** Format: uuid */
             id: string;
-            /** @description True when a form response marked `private: true` is hidden because the integration lacks `ViewSensitiveResponses`. When true, `content` is null and attachment details and links remain available. */
+            /** @description Copy coordinates exactly. UTF-16 offsets include attachment markers. Skip messages without `parts` when choosing a target. */
+            parts?: ({
+                /** @description Zero-based index in attachments. */
+                attachment?: number;
+                /** @description Part length in UTF-16 code units. */
+                length: number;
+                /** @description Offset in UTF-16 code units. */
+                location: number;
+                partIndex: number;
+            } | {
+                /** @enum {boolean} */
+                pluginBubble: true;
+            })[];
+            /** @description Without `ViewSensitiveResponses`, private form responses have null `content` and omit `parts`. Attachment details and links remain visible. */
             redacted: boolean;
         };
         /** @description A customer message and its conversation details. */
         WebhookMessageReceivedEvent: {
-            /** @description Reported conversation capabilities; null when unknown, or an empty array when none are reported. */
-            capabilityList: ("QUICK" | "LIST" | "TIME" | "AUTH" | "AUTH2" | "FORM")[] | null;
-            /** @description Customer address on this channel; it may differ from a phone number. */
+            /** @description Device capabilities. Null when unknown, an empty array when none are reported. */
+            capabilityList: ("QUICK" | "LIST" | "TIME" | "AUTH" | "AUTH2" | "FORM" | "REPLY" | "TAPBACK")[] | null;
+            /** @description Customer’s channel address. May differ from their phone number. */
             channelAddress: string;
             /** Format: uuid */
             conversationId: string;
-            /** @description Latest conversation group; null when unknown. */
+            /** @description Latest group, null when unknown. */
             groupId: string | null;
-            /** @description Latest conversation intent; null when unknown. */
+            /** @description Latest intent, null when unknown. */
             intentId: string | null;
-            /** @description Conversation locale; null when unknown. */
+            /** @description Locale, null when unknown. */
             locale: string | null;
             message: components["schemas"]["WebhookInboundMessage"];
             /** Format: uuid */
@@ -3354,7 +3631,7 @@ export interface components {
                 callerReference: string | null;
                 /** @enum {string} */
                 channel: "amb";
-                /** @description Caller reference, or the invitation ID when none was supplied. */
+                /** @description Defaults to `requestMessageId`. */
                 effectiveReference: string;
                 /** Format: uuid */
                 messagingInvitationId: string;
@@ -3383,7 +3660,7 @@ export interface components {
     parameters: never;
     requestBodies: never;
     headers: {
-        /** @description Identifier the API assigns to this request; include it when reporting a problem. */
+        /** @description Include this ID in support requests. */
         "X-Request-ID": string;
     };
     pathItems: never;
@@ -3411,6 +3688,7 @@ export type SchemaInboundMessageContentAmbQuickReplyResponse = components['schem
 export type SchemaInboundMessageContentAmbTimePickerResponse = components['schemas']['InboundMessageContentAmbTimePickerResponse'];
 export type SchemaInboundMessageContentAmbUnrecognizedInteractiveResponse = components['schemas']['InboundMessageContentAmbUnrecognizedInteractiveResponse'];
 export type SchemaInboundMessageContentOptOut = components['schemas']['InboundMessageContentOptOut'];
+export type SchemaInboundMessageContentReaction = components['schemas']['InboundMessageContentReaction'];
 export type SchemaInboundMessageContentText = components['schemas']['InboundMessageContentText'];
 export type SchemaMediaAccessUrlResult = components['schemas']['MediaAccessUrlResult'];
 export type SchemaMediaUploadResult = components['schemas']['MediaUploadResult'];
@@ -3431,6 +3709,7 @@ export type SchemaOutboundMessageContentAmbPayment = components['schemas']['Outb
 export type SchemaOutboundMessageContentAmbQuickReply = components['schemas']['OutboundMessageContentAmbQuickReply'];
 export type SchemaOutboundMessageContentAmbRichLink = components['schemas']['OutboundMessageContentAmbRichLink'];
 export type SchemaOutboundMessageContentAmbTimePicker = components['schemas']['OutboundMessageContentAmbTimePicker'];
+export type SchemaOutboundMessageContentReaction = components['schemas']['OutboundMessageContentReaction'];
 export type SchemaOutboundMessageContentText = components['schemas']['OutboundMessageContentText'];
 export type SchemaRawMessageContent = components['schemas']['RawMessageContent'];
 export type SchemaRawMessageContentAmbAuthentication = components['schemas']['RawMessageContentAmbAuthentication'];
@@ -3441,6 +3720,7 @@ export type SchemaRawMessageContentAmbQuickReply = components['schemas']['RawMes
 export type SchemaRawMessageContentAmbRichLink = components['schemas']['RawMessageContentAmbRichLink'];
 export type SchemaRawMessageContentAmbTimePicker = components['schemas']['RawMessageContentAmbTimePicker'];
 export type SchemaRawMessageContentAmbUrlPayload = components['schemas']['RawMessageContentAmbUrlPayload'];
+export type SchemaRawMessageContentReaction = components['schemas']['RawMessageContentReaction'];
 export type SchemaRawMessageContentText = components['schemas']['RawMessageContentText'];
 export type SchemaRequestPaymentBody = components['schemas']['RequestPaymentBody'];
 export type SchemaRichAssetItem = components['schemas']['RichAssetItem'];
@@ -3457,6 +3737,7 @@ export type SchemaSendAuthenticationMessageBody = components['schemas']['SendAut
 export type SchemaSendMessageBody = components['schemas']['SendMessageBody'];
 export type SchemaSendMessageResult = components['schemas']['SendMessageResult'];
 export type SchemaSendRawMessageBody = components['schemas']['SendRawMessageBody'];
+export type SchemaSendReactionMessageBody = components['schemas']['SendReactionMessageBody'];
 export type SchemaSendTemplateMessageBody = components['schemas']['SendTemplateMessageBody'];
 export type SchemaSendTextMessageBody = components['schemas']['SendTextMessageBody'];
 export type SchemaSendTypingBody = components['schemas']['SendTypingBody'];
@@ -3473,7 +3754,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -3500,7 +3781,7 @@ export interface operations {
                     "application/json": components["schemas"]["OrganizationAccess"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid. */
+            /** @description Missing or invalid `x-organization-id`. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3510,7 +3791,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3520,7 +3801,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description The credential does not have access to the organization named by `x-organization-id`. */
+            /** @description No access to this organization. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3530,7 +3811,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -3542,7 +3823,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -3560,7 +3841,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -3578,7 +3859,7 @@ export interface operations {
                     "application/json": components["schemas"]["OrganizationSettings"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid. */
+            /** @description Missing or invalid `x-organization-id`. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3588,7 +3869,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3598,7 +3879,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3618,7 +3899,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -3630,7 +3911,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -3647,9 +3928,9 @@ export interface operations {
     listAdminRichTemplates: {
         parameters: {
             query?: {
-                /** @description Opaque cursor from the previous response’s `nextCursor`; omit for the first page. */
+                /** @description Pass `nextCursor` from the previous page. */
                 cursor?: string;
-                /** @description Page size, up to 100; defaults to 25. */
+                /** @description Page size. Maximum 100, default 25. */
                 limit?: number;
                 /** @description Filter by lifecycle status. */
                 status?: "draft" | "published" | "archived";
@@ -3657,7 +3938,7 @@ export interface operations {
                 templateType?: "text" | "quick_reply" | "list_picker" | "rich_link" | "time_picker" | "form" | "imessage_app" | "app_clip_rich_link" | "authentication";
             };
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -3693,7 +3974,7 @@ export interface operations {
                     "application/json": components["schemas"]["RichTemplateList"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3703,7 +3984,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3713,7 +3994,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3723,7 +4004,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -3735,7 +4016,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -3753,7 +4034,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -3898,7 +4179,7 @@ export interface operations {
                     "application/json": components["schemas"]["RichTemplateDetail"];
                 };
             };
-            /** @description Invalid input or template definition; `reasons` identifies definition problems. */
+            /** @description Invalid input or template. See `reasons` for details. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3908,7 +4189,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3918,7 +4199,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3938,7 +4219,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Request body exceeds the size limit of 1,048,576 bytes. */
+            /** @description Request body exceeds 1,048,576 bytes. */
             413: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -3948,7 +4229,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -3960,7 +4241,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -3978,11 +4259,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path: {
-                /** @description Template UUID; malformed values return 400 and unknown IDs return 404. */
+                /** @description Template UUID. */
                 templateId: string;
             };
             cookie?: never;
@@ -4069,7 +4350,7 @@ export interface operations {
                     "application/json": components["schemas"]["RichTemplateDetail"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4079,7 +4360,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4089,7 +4370,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4109,7 +4390,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4121,7 +4402,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4139,11 +4420,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path: {
-                /** @description Template UUID; malformed values return 400 and unknown IDs return 404. */
+                /** @description Template UUID. */
                 templateId: string;
             };
             cookie?: never;
@@ -4287,7 +4568,7 @@ export interface operations {
                     "application/json": components["schemas"]["RichTemplateDetail"];
                 };
             };
-            /** @description Invalid input or definition; `reasons` identifies definition problems. */
+            /** @description Invalid template. See `reasons` for details. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4297,7 +4578,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4307,7 +4588,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4337,7 +4618,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Request body exceeds the size limit of 1,048,576 bytes. */
+            /** @description Request body exceeds 1,048,576 bytes. */
             413: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4347,7 +4628,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4359,7 +4640,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4377,11 +4658,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path: {
-                /** @description Template UUID; malformed values return 400 and unknown IDs return 404. */
+                /** @description Template UUID. */
                 templateId: string;
             };
             cookie?: never;
@@ -4396,7 +4677,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4406,7 +4687,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4416,7 +4697,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4446,7 +4727,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4458,7 +4739,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4476,11 +4757,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path: {
-                /** @description Template UUID; malformed values return 400 and unknown IDs return 404. */
+                /** @description Template UUID. */
                 templateId: string;
             };
             cookie?: never;
@@ -4497,7 +4778,7 @@ export interface operations {
                     "application/json": components["schemas"]["RichTemplateDetail"];
                 };
             };
-            /** @description Draft templates must be deleted; `reasons` identifies other problems. */
+            /** @description Delete drafts instead. See `reasons` for details. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4507,7 +4788,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4517,7 +4798,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4537,7 +4818,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4549,7 +4830,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4567,11 +4848,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path: {
-                /** @description Template UUID; malformed values return 400 and unknown IDs return 404. */
+                /** @description Template UUID. */
                 templateId: string;
             };
             cookie?: never;
@@ -4588,7 +4869,7 @@ export interface operations {
                     "application/json": components["schemas"]["RichTemplateDetail"];
                 };
             };
-            /** @description Template validation failed. Structured reasons identify the problems. */
+            /** @description Check `reasons` for template errors. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4598,7 +4879,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4608,7 +4889,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4638,7 +4919,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4650,7 +4931,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4669,15 +4950,15 @@ export interface operations {
             query?: {
                 /** @description Only assets uploaded for this channel. */
                 channel?: "amb";
-                /** @description Opaque cursor from the previous response’s `nextCursor`; omit for the first page. */
+                /** @description Pass `nextCursor` from the previous page. */
                 cursor?: string;
-                /** @description Page size, up to 100; defaults to 25. */
+                /** @description Page size. Maximum 100, default 25. */
                 limit?: number;
                 /** @description Filter by asset size class. */
                 usage?: "rich_image_200" | "rich_icon_15";
             };
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -4728,7 +5009,7 @@ export interface operations {
                     "application/json": components["schemas"]["RichAssetList"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4738,7 +5019,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4748,7 +5029,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4758,7 +5039,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4770,7 +5051,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4788,7 +5069,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -4834,7 +5115,7 @@ export interface operations {
                     "application/json": components["schemas"]["RichAssetItem"];
                 };
             };
-            /** @description Malformed multipart body, unknown, duplicate, or incorrectly typed parts, missing or invalid fields, or invalid PNG image or declared MIME type. */
+            /** @description Check multipart fields, PNG data and MIME type. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4844,7 +5125,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4854,7 +5135,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4874,7 +5155,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4886,7 +5167,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4904,11 +5185,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path: {
-                /** @description Asset UUID; malformed values return 400 and unknown IDs return 404. */
+                /** @description Asset UUID. */
                 assetId: string;
             };
             cookie?: never;
@@ -4923,7 +5204,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4933,7 +5214,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4943,7 +5224,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -4973,7 +5254,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -4985,7 +5266,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5003,7 +5284,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -5032,7 +5313,7 @@ export interface operations {
                     "application/json": components["schemas"]["ChannelList"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid. */
+            /** @description Missing or invalid `x-organization-id`. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5042,7 +5323,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5052,7 +5333,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5062,7 +5343,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5074,7 +5355,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5091,17 +5372,17 @@ export interface operations {
     listConversations: {
         parameters: {
             query?: {
-                /** @description Opaque cursor from the previous response’s `nextCursor`; omit for the first page. */
+                /** @description Pass `nextCursor` from the previous page. */
                 cursor?: string;
-                /** @description Page size, up to 100; defaults to 25. */
+                /** @description Page size. Maximum 100, default 25. */
                 limit?: number;
-                /** @description Filter by customer opt-out independently of handling status. Omit to include both. */
+                /** @description Filter by opt-out independently of status. */
                 optedOut?: boolean;
-                /** @description Filter by handling status; omit to include all statuses. */
+                /** @description Filter by conversation status. */
                 status?: "bot" | "agent_requested" | "agent" | "closed";
             };
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -5119,7 +5400,7 @@ export interface operations {
                     "application/json": components["schemas"]["ConversationList"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5129,7 +5410,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5139,7 +5420,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5149,7 +5430,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5161,7 +5442,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5179,11 +5460,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path: {
-                /** @description Conversation UUID; malformed values return 400 and unknown IDs return 404. */
+                /** @description Conversation UUID. */
                 conversationId: string;
             };
             cookie?: never;
@@ -5200,7 +5481,7 @@ export interface operations {
                     "application/json": components["schemas"]["Conversation"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5210,7 +5491,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5220,7 +5501,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5240,7 +5521,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5252,7 +5533,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5270,11 +5551,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path: {
-                /** @description Conversation UUID; malformed values return 400 and unknown IDs return 404. */
+                /** @description Conversation UUID. */
                 conversationId: string;
             };
             cookie?: never;
@@ -5294,7 +5575,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5304,7 +5585,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5314,7 +5595,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5334,7 +5615,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Request body exceeds the size limit of 1,048,576 bytes. */
+            /** @description Request body exceeds 1,048,576 bytes. */
             413: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5344,7 +5625,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5356,7 +5637,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5373,17 +5654,17 @@ export interface operations {
     listConversationMessages: {
         parameters: {
             query?: {
-                /** @description Opaque cursor from the previous response’s `nextCursor`; omit for the first page. */
+                /** @description Pass `nextCursor` from the previous page. */
                 cursor?: string;
-                /** @description Page size, up to 100; defaults to 25. */
+                /** @description Page size. Maximum 100, default 25. */
                 limit?: number;
             };
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path: {
-                /** @description Conversation UUID; malformed values return 400 and unknown IDs return 404. */
+                /** @description Conversation UUID. */
                 conversationId: string;
             };
             cookie?: never;
@@ -5400,7 +5681,7 @@ export interface operations {
                     "application/json": components["schemas"]["ConversationMessageList"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5410,7 +5691,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5420,7 +5701,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5440,7 +5721,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5452,7 +5733,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5470,11 +5751,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path: {
-                /** @description Conversation UUID; malformed values return 400 and unknown IDs return 404. */
+                /** @description Conversation UUID. */
                 conversationId: string;
             };
             cookie?: never;
@@ -5489,7 +5770,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5499,7 +5780,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5509,7 +5790,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5529,7 +5810,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5541,7 +5822,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5559,11 +5840,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path: {
-                /** @description Stored message attachment UUID from a message’s `attachments[].id`, distinct from an upload’s `mediaAssetId`; malformed values return 400, and unknown or foreign IDs return 404. */
+                /** @description Message attachment UUID from `attachments[].id`. */
                 attachmentId: string;
             };
             cookie?: never;
@@ -5587,7 +5868,7 @@ export interface operations {
                     "application/json": components["schemas"]["MediaAccessUrlResult"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5597,7 +5878,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5607,7 +5888,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5637,7 +5918,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5659,7 +5940,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5676,17 +5957,17 @@ export interface operations {
     uploadMediaAsset: {
         parameters: {
             query: {
-                /** @description Download filename, percent-encoded as UTF-8; sanitized and shortened if needed, then rejected if empty, `.` or `..`. */
+                /** @description Percent-encode the UTF-8 filename. After cleanup and shortening, it cannot be empty, `.` or `..`. */
                 filename: string;
             };
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
             cookie?: never;
         };
-        /** @description Raw media bytes; set `Content-Type` to the MIME type or `application/octet-stream` when unknown. */
+        /** @description Set `Content-Type` to the file’s MIME type or `application/octet-stream` if unknown. */
         requestBody: {
             content: {
                 "*/*": string;
@@ -5718,7 +5999,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5728,7 +6009,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5748,7 +6029,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5770,7 +6051,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5787,15 +6068,15 @@ export interface operations {
     listMessagingInvitations: {
         parameters: {
             query?: {
-                /** @description Opaque cursor from the previous response’s `nextCursor`; omit for the first page. */
+                /** @description Pass `nextCursor` from the previous page. */
                 cursor?: string;
-                /** @description Page size, up to 100; defaults to 25. */
+                /** @description Page size. Maximum 100, default 25. */
                 limit?: number;
                 /** @description Filter by invitation status. */
                 status?: "submitted" | "accepted" | "declined";
             };
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -5813,7 +6094,7 @@ export interface operations {
                     "application/json": components["schemas"]["MessagingInvitationList"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5823,7 +6104,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5833,7 +6114,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5843,7 +6124,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5855,7 +6136,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5873,11 +6154,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path: {
-                /** @description Invitation UUID; malformed values return 400 and unknown IDs return 404. */
+                /** @description Invitation UUID. */
                 messagingInvitationId: string;
             };
             cookie?: never;
@@ -5894,7 +6175,7 @@ export interface operations {
                     "application/json": components["schemas"]["MessagingInvitation"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5904,7 +6185,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5914,7 +6195,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5934,7 +6215,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5946,7 +6227,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -5964,7 +6245,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -5976,7 +6257,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Apple accepted the invitation, or a successful request was replayed. */
+            /** @description Invitation submitted or previous success replayed. */
             200: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5986,7 +6267,7 @@ export interface operations {
                     "application/json": components["schemas"]["MessagingInvitationCreateResult"];
                 };
             };
-            /** @description Malformed JSON or invalid request fields, including branding syntax. */
+            /** @description Invalid JSON, fields or branding. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -5996,7 +6277,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6006,7 +6287,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6026,7 +6307,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description JSON request body exceeds the size limit of 262,144 bytes. */
+            /** @description JSON request body exceeds 262,144 bytes. */
             413: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6046,7 +6327,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6058,7 +6339,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Apple accepted the invitation, but the result could not be confirmed (`outcome_unknown`); the recipient may already have it. */
+            /** @description Apple accepted the invitation. The recipient may already have it. */
             500: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6068,7 +6349,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description `dependency_unavailable`, `provider_rejected`, and `recipient_unavailable` mean the invitation was not delivered. For `provider_unavailable`, the recipient may already have it. To retry, use the same `requestMessageId` and exact request body. */
+            /** @description With `provider_unavailable`, delivery is uncertain. Other 502 codes mean delivery failed. Retry with identical bytes. */
             502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6078,7 +6359,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6096,7 +6377,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -6108,7 +6389,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Channel accepted the payment request, or a successful request was replayed. */
+            /** @description Payment request accepted or previous success replayed. */
             200: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6128,7 +6409,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6138,7 +6419,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6178,7 +6459,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description JSON request body exceeds the size limit of 1,048,576 bytes. */
+            /** @description JSON request body exceeds 1,048,576 bytes. */
             413: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6188,7 +6469,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Apple Pay is unavailable, the session has expired, merchant or gateway details do not match, or the payload exceeds provider limits. */
+            /** @description Check Apple Pay availability, session expiry, merchant and gateway details, and payload size. */
             422: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6198,7 +6479,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6210,7 +6491,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description The channel accepted the payment request, but the result could not be confirmed (`outcome_unknown`). */
+            /** @description The channel accepted the payment request, but 1440 could not confirm the result. */
             500: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6220,7 +6501,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description `dependency_unavailable` and `provider_rejected` mean the message was not delivered. For `provider_unavailable`, `deadline_exceeded`, or `request_cancelled`, the channel may have accepted the message. */
+            /** @description `provider_rejected` means delivery failed. Delivery is uncertain for `provider_unavailable` and `request_cancelled`. */
             502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6230,7 +6511,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6248,7 +6529,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -6260,7 +6541,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Channel accepted the message, or a successful request was replayed. */
+            /** @description Message accepted or previous success replayed. */
             200: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6280,7 +6561,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6290,7 +6571,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6300,7 +6581,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Conversation, template, media asset, or conversation channel not found or unavailable. `code` names which: `not_found` for the conversation or its channel, `template_not_found`, or `media_asset_not_found`. */
+            /** @description Conversation, channel, template or media asset unavailable. Check `code` for the cause. */
             404: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6330,7 +6611,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description JSON request body exceeds the size limit of 1,048,576 bytes. */
+            /** @description JSON request body exceeds 1,048,576 bytes. */
             413: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6340,7 +6621,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Invalid content or template variables; nothing sent. Template rule violations carry `reasons`. */
+            /** @description Invalid content or template variables. Nothing sent. See `reasons` for template errors. */
             422: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6350,7 +6631,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6362,7 +6643,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description The channel accepted the message, but the result could not be confirmed (`outcome_unknown`). */
+            /** @description The channel accepted the message, but 1440 could not confirm the result. */
             500: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6372,7 +6653,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description `dependency_unavailable` and `provider_rejected` mean the message was not delivered. For `provider_unavailable`, `deadline_exceeded`, or `request_cancelled`, the channel may have accepted the message. */
+            /** @description `dependency_unavailable` and `provider_rejected` mean delivery failed. Delivery is uncertain for `provider_unavailable`, `deadline_exceeded` and `request_cancelled`. */
             502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6382,7 +6663,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6400,7 +6681,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -6412,7 +6693,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Channel accepted the message, or a successful request was replayed. */
+            /** @description Message accepted or previous success replayed. */
             200: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6432,7 +6713,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6442,7 +6723,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6452,7 +6733,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Conversation or conversation channel not found or unavailable. */
+            /** @description Conversation or channel unavailable. */
             404: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6482,7 +6763,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description JSON request body exceeds the size limit of 5,000,000 bytes. */
+            /** @description JSON request body exceeds 5,000,000 bytes. */
             413: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6492,7 +6773,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Unsupported content; nothing sent. */
+            /** @description Unsupported content. Nothing sent. */
             422: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6502,7 +6783,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6514,7 +6795,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description The channel accepted the message, but the result could not be confirmed (`outcome_unknown`). */
+            /** @description The channel accepted the message, but 1440 could not confirm the result. */
             500: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6524,7 +6805,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description `dependency_unavailable` and `provider_rejected` mean the message was not delivered. For `provider_unavailable`, `deadline_exceeded`, or `request_cancelled`, the channel may have accepted the message. */
+            /** @description `dependency_unavailable` and `provider_rejected` mean delivery failed. Delivery is uncertain for `provider_unavailable` and `request_cancelled`. */
             502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6534,7 +6815,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6552,7 +6833,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -6582,7 +6863,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6592,7 +6873,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6622,7 +6903,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Request body exceeds the size limit of 1,024 bytes. */
+            /** @description Request body exceeds 1,024 bytes. */
             413: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6642,7 +6923,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6654,7 +6935,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Channel acceptance could not be confirmed. `provider_rejected`: the channel refused the indicator. `provider_unavailable`: the channel was unreachable or failed, and may or may not have shown it. */
+            /** @description `provider_rejected` means the channel refused the indicator. Delivery is uncertain for `provider_unavailable`. */
             502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6664,7 +6945,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6681,15 +6962,15 @@ export interface operations {
     listRichTemplates: {
         parameters: {
             query?: {
-                /** @description Opaque cursor from the previous response’s `nextCursor`; omit for the first page. */
+                /** @description Pass `nextCursor` from the previous page. */
                 cursor?: string;
-                /** @description Page size, up to 100; defaults to 25. */
+                /** @description Page size. Maximum 100, default 25. */
                 limit?: number;
                 /** @description Filter by authored template type. */
                 templateType?: "text" | "quick_reply" | "list_picker" | "rich_link" | "time_picker" | "form" | "imessage_app" | "app_clip_rich_link" | "authentication";
             };
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path?: never;
@@ -6707,7 +6988,7 @@ export interface operations {
                     "application/json": components["schemas"]["RichTemplateList"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6717,7 +6998,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6727,7 +7008,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6737,7 +7018,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6749,7 +7030,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6767,11 +7048,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description UUID of the organization your credential can access. */
+                /** @description Organization UUID. */
                 "x-organization-id": string;
             };
             path: {
-                /** @description Template UUID; malformed values return 400, and unknown or unpublished IDs return 404. */
+                /** @description Published template UUID. */
                 templateId: string;
             };
             cookie?: never;
@@ -6788,7 +7069,7 @@ export interface operations {
                     "application/json": components["schemas"]["RichTemplateDetail"];
                 };
             };
-            /** @description The `x-organization-id` header is missing or invalid, or another request field is invalid. */
+            /** @description Missing or invalid `x-organization-id` or invalid request fields. */
             400: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6798,7 +7079,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Missing or invalid authentication credentials. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6808,7 +7089,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Insufficient access level or permission; `permission_denied` names the required key in `missingPermission`. */
+            /** @description Insufficient access. Check `missingPermission` when present. */
             403: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6818,7 +7099,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Template not found (or not published) for this organization. */
+            /** @description Template unavailable or unpublished. */
             404: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
@@ -6828,7 +7109,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Rate limit exceeded (`too_many_requests`); wait the `Retry-After` interval. */
+            /** @description Rate limited. Follow `Retry-After`. */
             429: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6840,7 +7121,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Temporarily unavailable (`service_unavailable`); wait the `Retry-After` interval. */
+            /** @description Temporarily unavailable. Follow `Retry-After`. */
             503: {
                 headers: {
                     /** @description Seconds to wait before retrying. */
@@ -6858,11 +7139,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Delivery ID: unique per delivered event and the same across retries and replays. Use it to deduplicate deliveries; use `message.id` or `messagingInvitation.transition.id` in the body to identify what the event is about. */
+                /** @description Deduplicate retries and replays by this ID. Use `message.id` or `messagingInvitation.transition.id` to identify the event. */
                 "Webhook-Id": string;
-                /** @description Signature: `v1,<base64(HMAC-SHA256)>` over `Webhook-Id.Webhook-Timestamp.rawBody`. */
+                /** @description `v1,<base64(HMAC-SHA256)>` over `Webhook-Id.Webhook-Timestamp.rawBody`. */
                 "Webhook-Signature": string;
-                /** @description Delivery signing time in Unix seconds, not event time. */
+                /** @description Signature timestamp in Unix seconds. */
                 "Webhook-Timestamp": string;
             };
             path?: never;
@@ -6874,7 +7155,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Acknowledged. Return any 2xx to stop retries. */
+            /** @description Return any 2xx to stop retries. */
             "2XX": {
                 headers: {
                     [name: string]: unknown;
@@ -6887,11 +7168,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Delivery ID: unique per delivered event and the same across retries and replays. Use it to deduplicate deliveries; use `message.id` or `messagingInvitation.transition.id` in the body to identify what the event is about. */
+                /** @description Deduplicate retries and replays by this ID. Use `message.id` or `messagingInvitation.transition.id` to identify the event. */
                 "Webhook-Id": string;
-                /** @description Signature: `v1,<base64(HMAC-SHA256)>` over `Webhook-Id.Webhook-Timestamp.rawBody`. */
+                /** @description `v1,<base64(HMAC-SHA256)>` over `Webhook-Id.Webhook-Timestamp.rawBody`. */
                 "Webhook-Signature": string;
-                /** @description Delivery signing time in Unix seconds, not event time. */
+                /** @description Signature timestamp in Unix seconds. */
                 "Webhook-Timestamp": string;
             };
             path?: never;
@@ -6903,7 +7184,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Acknowledged. Return any 2xx to stop retries. */
+            /** @description Return any 2xx to stop retries. */
             "2XX": {
                 headers: {
                     [name: string]: unknown;

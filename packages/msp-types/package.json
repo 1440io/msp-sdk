@@ -1,6 +1,6 @@
 {
   "name": "@1440io/msp-types",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "TypeScript types generated from the 1440 Apple Messages for Business MSP API OpenAPI spec, plus curated aliases and enum vocabularies.",
   "license": "MIT",
   "type": "module",
@@ -33,7 +33,7 @@
     "access": "public"
   },
   "scripts": {
-    "generate": "openapi-typescript ../../spec/1440-cloud-openapi.json --output ./src/openapi.ts --root-types --alphabetize",
+    "generate": "node ../../scripts/normalize-spec.mjs && openapi-typescript ../../spec/1440-cloud-openapi.json --output ./src/openapi.ts --root-types --alphabetize",
     "build": "tsup",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
